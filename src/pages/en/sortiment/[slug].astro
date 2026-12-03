@@ -17,15 +17,21 @@ const lang = "en" as const;
 const t = useTranslations(lang);
 const { product } = Astro.props;
 
-const gallery =
-  product.id === "buerocontainer"
-    ? [
-        { file: "buerocontainer-aussenansicht-fenster.png", caption: "Office container, exterior" },
-        { file: "buerocontainer-20-fuss-innenansicht.png", caption: "20' office container, interior" },
-        { file: "buerocontainer-aussenansicht-tuer.png", caption: "Office container, entrance side" },
-        { file: "buerocontainer-rahmen-detail.png", caption: "Frame construction, detail" },
-      ]
-    : [];
+const captions: Record<string, string> = {
+  "icon-basic-20ft-modell-1.jpg": "ICON Basic 20 FT: two-storey container facility (3D view)",
+  "icon-basic-20ft-modell-2.jpg": "Entrance side with external stair and landing (3D view)",
+  "icon-basic-20ft-modell-3.jpg": "Window front with external stair (3D view)",
+  "icon-basic-20ft-modell-4.jpg": "Container facility from above (3D view)",
+  "icon-standard-modell-1.jpg": "ICON Standard: row of containers with double windows and roller shutters (3D view)",
+  "icon-standard-modell-2.jpg": "ICON Standard: two-storey container facility with two buildings (3D view)",
+  "icon-standard-modell-3.jpg": "Front view with additional roof, external blinds, stairs and air conditioning (3D view)",
+  "icon-standard-modell-4.jpg": "Two-storey facility with window fronts from above (3D view)",
+  "icon-standard-modell-5.jpg": "Entrance sides with external stairs and landings (3D view)",
+  "icon-standard-modell-6.jpg": "Elevation of a two-storey container row with sanitary windows",
+  "icon-standard-modell-7.jpg": "Side view of two buildings with external stairs",
+  "icon-comfort-zweigeschossig.jpg": "ICON Comfort: two-storey facility with additional roof, external stair and air conditioning (3D view)",
+};
+const gallery = (product.images ?? []).map((g) => ({ file: g.file, caption: captions[g.file] ?? product.name[lang] }));
 ---
 
 <Layout
@@ -47,15 +53,15 @@ const gallery =
     </div>
 
     {gallery.length > 0 ? (
-      <div class="mx-auto grid max-w-(--container-wide) grid-cols-2 gap-3 px-6 pb-2 lg:grid-cols-4">
-        {gallery.map((g) => (
-          <figure>
+      <div class="mx-auto grid max-w-(--container-wide) grid-cols-3 gap-3 px-6 pb-2">
+        {gallery.map((g, i) => (
+          <figure class:list={[i === 0 && "col-span-3"]}>
             <Image
               src={getImage(g.file)}
               alt={g.caption}
-              class="aspect-4/3 w-full rounded-lg object-cover ring-1 ring-ink/5"
-              widths={[320, 480]}
-              sizes="(min-width: 1024px) 25vw, 50vw"
+              class="aspect-video w-full border border-line bg-white object-cover"
+              widths={i === 0 ? [640, 960, 1360, 2000] : [240, 440]}
+              sizes={i === 0 ? "(min-width: 1360px) 1312px, 100vw" : "33vw"}
             />
             <figcaption class="mt-1.5 text-xs text-steel">{g.caption}</figcaption>
           </figure>
