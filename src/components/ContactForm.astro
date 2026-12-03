@@ -49,13 +49,23 @@ const status = {
   <p class="form-status sm:col-span-2 hidden text-sm" role="status"></p>
 </form>
 
-<script define:vars={{ sending: status.sending, success: status.success, error: status.error }}>
+<script define:vars={{ sending: status.sending, success: status.success, error: status.error, mailHint: lang === "de" ? "Ihr E-Mail-Programm wird geöffnet. Bitte senden Sie die E-Mail dort ab. Öffnet sich nichts, schreiben Sie an info@icon.gmbh." : "Your mail program is opening. Please send the message there, or write to info@icon.gmbh." }}>
   const form = document.getElementById("contact-form");
   const statusEl = form?.querySelector(".form-status");
 
   form?.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (!statusEl) return;
+
+    // Until the form service is configured, hand the enquiry to the visitor's mail program.
+    if (form.action.includes("YOUR_FORM_ID")) {
+      const d = new FormData(form);
+      const body = `Name: ${d.get("name")}\nFirma: ${d.get("company")}\nE-Mail: ${d.get("email")}\nTelefon: ${d.get("phone")}\n\n${d.get("message")}`.slice(0, 1600);
+      window.location.href = `mailto:info@icon.gmbh?subject=${encodeURIComponent(String(d.get("_subject")))}&body=${encodeURIComponent(body)}`;
+      statusEl.classList.remove("hidden");
+      statusEl.textContent = mailHint;
+      return;
+    }
 
     statusEl.classList.remove("hidden", "text-signal", "text-steel");
     statusEl.classList.add("text-steel");
