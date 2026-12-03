@@ -38,6 +38,19 @@ const { leistung } = Astro.props;
       backLabel={t("services.overview.title")}
       priority
     />
+    {leistung.bannerImage && (
+      <figure class="mx-auto mb-16 max-w-(--container-wide) px-6">
+        <Image
+          src={getImage(leistung.bannerImage)}
+          alt={`${leistung.name[lang]}: zweigeschossige Containeranlage, Ansicht`}
+          class="h-auto w-full border border-line bg-white"
+          widths={[640, 960, 1360, 1610]}
+          sizes="(min-width: 1360px) 1312px, 100vw"
+          loading="eager"
+        />
+        <figcaption class="mt-2 text-xs text-steel">Zweigeschossige Containeranlage aus Einzelmodulen (3D-Ansicht)</figcaption>
+      </figure>
+    )}
     {leistung.gallery && leistung.gallery.length > 0 && (
       <div class="mx-auto mb-16 grid max-w-(--container-wide) grid-cols-2 gap-3 px-6 lg:grid-cols-4">
         {leistung.gallery.map((g) => (

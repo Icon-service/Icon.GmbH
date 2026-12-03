@@ -10,15 +10,14 @@ import { getImage } from "../../lib/images";
 const lang = "de" as const;
 const t = useTranslations(lang);
 
-// Only the Bürocontainer product has real photography so far.
 const cardImage: Record<string, string> = {
-  buerocontainer: "buerocontainer-aussenansicht-fenster.png",
+  "icon-basic": "icon-basic-20ft-modell-1.jpg",
 };
 ---
 
 <Layout
   title={t("sortiment.overview.title")}
-  description="Bürocontainer, Wohn- und Unterkunftscontainer, Sanitärcontainer, Schulcontainer und Bildungsgebäude, Baustellencontainer, Aufenthalts- und Sozialräume — das Sortiment der ICON GmbH."
+  description="ICON Basic, ICON Standard und ICON Comfort: Bürocontainer, Wohncontainer, Sanitärcontainer und Modulgebäude der ICON GmbH mit Beispielgrundrissen."
   altPath="/en/sortiment"
 >
   <section class="border-b border-line">

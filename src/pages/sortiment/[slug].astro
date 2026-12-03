@@ -1,5 +1,6 @@
 ---
-import { Image } from "astro:assets";
+import { Image, getImage as optimize } from "astro:assets";
+import Lightbox from "../../components/Lightbox.astro";
 import Layout from "../../layouts/Layout.astro";
 import BlockRenderer from "../../components/BlockRenderer.astro";
 import PlaceholderFrame from "../../components/PlaceholderFrame.astro";
@@ -20,16 +21,12 @@ const lang = "de" as const;
 const t = useTranslations(lang);
 const { product } = Astro.props;
 
-// Only Bürocontainer has real photography recovered from the old site so far.
-const gallery =
-  product.id === "buerocontainer"
-    ? [
-        { file: "buerocontainer-aussenansicht-fenster.png", caption: "Bürocontainer, Außenansicht" },
-        { file: "buerocontainer-20-fuss-innenansicht.png", caption: "Bürocontainer 20', Innenansicht" },
-        { file: "buerocontainer-aussenansicht-tuer.png", caption: "Bürocontainer, Eingangsseite" },
-        { file: "buerocontainer-rahmen-detail.png", caption: "Rahmenkonstruktion, Detail" },
-      ]
-    : [];
+const gallery = await Promise.all(
+  (product.images ?? []).map(async (g) => ({ ...g, full: (await optimize({ src: getImage(g.file), width: 2000 })).src })),
+);
+const drawingFull = product.drawing
+  ? (await optimize({ src: getImage(product.drawing.file), width: 4918, format: "webp", quality: 90 })).src
+  : undefined;
 
 const specRows = [
   t("sortiment.specs.dimensions"),
@@ -60,18 +57,25 @@ const specRows = [
     </div>
 
     {gallery.length > 0 ? (
-      <div class="mx-auto grid max-w-(--container-wide) grid-cols-2 gap-3 px-6 pb-2 lg:grid-cols-4">
-        {gallery.map((g) => (
-          <figure>
+      <div class="mx-auto grid max-w-(--container-wide) grid-cols-3 gap-3 px-6 pb-10">
+        {gallery.map((g, i) => (
+          <button
+            type="button"
+            class:list={["lightbox-trigger block cursor-zoom-in border border-line bg-white", i === 0 && "col-span-3"]}
+            data-group={product.id}
+            data-index={i}
+            data-full={g.full}
+            data-caption={g.caption}
+          >
             <Image
               src={getImage(g.file)}
               alt={g.caption}
-              class="aspect-4/3 w-full rounded-lg object-cover ring-1 ring-ink/5"
-              widths={[320, 480]}
-              sizes="(min-width: 1024px) 25vw, 50vw"
+              class="aspect-video w-full object-cover"
+              widths={i === 0 ? [640, 960, 1360, 2000] : [240, 440]}
+              sizes={i === 0 ? "(min-width: 1360px) 1312px, 100vw" : "33vw"}
+              loading={i === 0 ? "eager" : "lazy"}
             />
-            <figcaption class="mt-1.5 text-xs text-steel">{g.caption}</figcaption>
-          </figure>
+          </button>
         ))}
       </div>
     ) : (
@@ -114,6 +118,23 @@ const specRows = [
     {product.technicalDescription && (
       <div class="mt-14">
         <h2 class="text-2xl sm:text-3xl">Technische Beschreibung</h2>
+        {product.drawing && (
+          <figure class="mt-6 border border-line bg-white">
+            <a href={drawingFull} target="_blank" rel="noopener" class="block cursor-zoom-in">
+              <Image
+                src={getImage(product.drawing.file)}
+                alt={product.drawing.alt}
+                class="h-auto w-full"
+                widths={[800, 1360, 2000, 2720]}
+                sizes="(min-width: 1360px) 1312px, 100vw"
+                quality={90}
+              />
+            </a>
+            <figcaption class="border-t border-line px-4 py-3 text-sm text-steel">
+              {product.drawing.alt}. <a href={drawingFull} target="_blank" rel="noopener" class="font-semibold text-ink underline">In voller Auflösung öffnen</a>
+            </figcaption>
+          </figure>
+        )}
         <div class="mt-6">
           <TechSpecSheet spec={product.technicalDescription} />
         </div>
@@ -142,4 +163,5 @@ const specRows = [
       </div>
     )}
   </section>
+  {gallery.length > 0 && <Lightbox />}
 </Layout>

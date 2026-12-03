@@ -34,6 +34,8 @@ export type Leistung = {
   gallery?: { file: string; caption: string }[];
   /** shows a promo card linking to /grundrissplaner */
   plannerCta?: boolean;
+  /** very wide view shown full width below the hero text */
+  bannerImage?: string;
 };
 
 export const leistungen: Leistung[] = [
@@ -41,8 +43,8 @@ export const leistungen: Leistung[] = [
     id: "containerbau",
     slugDe: "containerbau",
     slugEn: "container-construction",
-    heroImage: "containerbau-hero.png",
-    cardImage: "containerbau-icon-hero.png",
+    heroImage: "containerbau-hero-4x3.jpg",
+    cardImage: "containerbau-uebersicht-4x3.jpg",
     plannerCta: true,
     name: { de: "Containerbau", en: "Container Construction" },
     homeCardText: {
@@ -293,6 +295,8 @@ export const leistungen: Leistung[] = [
     id: "unterkunftsanlagen",
     slugDe: "fluechtlingsunterkuenfte",
     slugEn: "accommodation-facilities",
+    cardImage: "unterkunftsanlage-dreigeschossig.jpg",
+    bannerImage: "unterkunftsanlage-ansicht.jpg",
     name: { de: "Unterkunftsanlagen", en: "Accommodation Facilities" },
     homeCardText: {
       de: "Wohn-, Sanitär-, Aufenthalts-, Verwaltungs- und Versorgungsbereiche für kommunale oder projektbezogene Bedarfe.",

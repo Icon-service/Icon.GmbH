@@ -30,6 +30,7 @@ export type TechnicalDescription = {
   insulationTable: InsulationRow[];
   loadNote: string;
   extraSections?: SpecSection[];
+  partsList?: { pos: string; name: string; spec: string }[];
 };
 
 export type SortimentProduct = {
@@ -43,6 +44,10 @@ export type SortimentProduct = {
   categories: PlannerCategory[];
   detailBlocksDe: Block[];
   technicalDescription: TechnicalDescription;
+  /** renders/photos, the first one is the main picture */
+  images?: { file: string; caption: string }[];
+  /** technical sheet shown in high resolution with the description */
+  drawing?: { file: string; alt: string };
 };
 
 const SOURCE_NOTE =
@@ -112,44 +117,105 @@ export const sortiment: SortimentProduct[] = [
     slugEn: "icon-basic",
     name: { de: "ICON Basic", en: "ICON Basic" },
     excerpt: {
-      de: "Die wirtschaftliche Standardlösung für Baustellenunterkünfte, Baustellenbüros und Sanitärcontainer — als temporäre Lösung bei Umbau- oder Sanierungsmaßnahmen.",
-      en: "The economical standard solution for site accommodation, site offices and sanitary containers — a temporary solution during renovation work.",
+      de: "Raumcontainer 20 Fuß für Baustellenbüro, Unterkunft und Sanitär — verschweißter Stahlrahmen mit 80 mm Sandwichpaneelen.",
+      en: "20 ft modular container for site offices, accommodation and sanitary use — welded steel frame with 80 mm sandwich panels.",
     },
     heroLead: {
-      de: "ICON Basic ist die wirtschaftliche Einstiegslösung für die Bauindustrie — vollverzinkter, geschweißter Stahlrahmen mit Sandwichwänden, ideal für Baustellenunterkünfte, Baustellenbüros und Sanitärcontainer bei temporärem Bedarf.",
-      en: "ICON Basic is the economical entry-level solution for the construction industry — fully galvanized, welded steel frame with sandwich walls, ideal for site accommodation, site offices and sanitary containers for temporary needs.",
+      de: "ICON Raumcontainer 20 FT Basic: ca. 6.058 × 2.435 × 2.830 mm, lichte Raumhöhe 2.500 mm. Stahlrahmen, 80 mm PIR/PUR-Sandwichpaneele und Elektroinstallation mit CEE 32 A — für Baustellenbüro, Unterkunft und Sanitär, stapelbar und zu Anlagen kombinierbar.",
+      en: "ICON 20 FT Basic container: approx. 6,058 × 2,435 × 2,830 mm, 2,500 mm clear room height, steel frame, 80 mm PIR/PUR sandwich panels and CEE 32 A electrics — stackable and combinable.",
     },
     categories: categoriesFor("icon-basic"),
+    images: [
+      { file: "icon-basic-20ft-modell-1.jpg", caption: "ICON Basic 20 FT: zweigeschossige Containeranlage mit Fenstern, Raffstores und Klimageräten (3D-Ansicht)" },
+      { file: "icon-basic-20ft-modell-2.jpg", caption: "Eingangsseite mit Außentreppe, Podest und Zugängen (3D-Ansicht)" },
+      { file: "icon-basic-20ft-modell-3.jpg", caption: "Fensterfront mit außenliegender Treppe (3D-Ansicht)" },
+      { file: "icon-basic-20ft-modell-4.jpg", caption: "Containeranlage in der Vogelperspektive (3D-Ansicht)" },
+    ],
+    drawing: { file: "icon-basic-20ft-bauteilliste.png", alt: "ICON Raumcontainer 20 FT Basic: Detailschnitt Außenwand und technische Bauteilliste" },
     detailBlocksDe: [
       {
         type: "paragraphs",
         heading: "Produktbeschreibung und Einsatzbereiche",
         text: [
-          "ICON Basic ist die wirtschaftliche Standardlösung für die Bauindustrie: Baustellenunterkünfte, Baustellenbüros und Sanitärcontainer, sowie Übergangslösungen bei Umbau- und Sanierungsmaßnahmen.",
-          "Vollverzinkter, geschweißter Stahlrahmen mit Sandwichwänden auf PU-Kernbasis — eine robuste, kosteneffiziente Bauweise für temporäre Standorte mit hohem Praxisbedarf.",
+          "ICON Basic ist der wirtschaftliche Raumcontainer für Baustellenbüros, Unterkünfte, Sanitärbereiche und Übergangslösungen bei Umbau- und Sanierungsmaßnahmen.",
+          "Der Bodenrahmen aus Stahl S355 ist grundiert und lackiert, die Wände bestehen aus 80 mm PIR/PUR-Sandwichpaneelen. Dach und Boden sind mit Mineralwolle gedämmt; Hebeplatten ermöglichen das Anheben, Stapeln und Verbinden der Container.",
         ],
       },
     ],
     technicalDescription: {
-      sourceNote: SOURCE_NOTE,
+      sourceNote: "ICON Raumcontainer 20 FT Basic — Maße und Werte laut technischer Bauteilliste. Technische Änderungen vorbehalten.",
       dimensions: [],
-      sections: technicalSections({
-        einsatzdauer: "Temporäre Lösung",
-        einsatzart: "Baustellenunterkünfte, Baustellenbüros, Sanitärcontainer, Übergangslösung bei Umbau-/Sanierungsmaßnahmen",
-        konstruktion: "Vollverzinkter, geschweißter Stahlrahmen, Sandwichwände mit PU-Kern",
-        nutzlast: "2,0 kN/m²",
-        schneelast: "1,0 kN/m²",
-        brandschutz: "auf Anfrage",
-        dach: "U = 0,412 W/m²K",
-        wand: "U = 0,380 W/m²K",
-        boden: "U = 0,598 W/m²K",
-        laenge: "6,058 m",
-        breite: "2,438 m",
-        aussenhoehe: "2,800 m",
-        raumhoehe: "2,500 m",
-      }),
+      sections: [
+        {
+          heading: "Abmessungen",
+          rows: [
+            { label: "Außenmaße (L × B × H)", value: "ca. 6.058 × 2.435 × 2.830 mm" },
+            { label: "Lichte Raumhöhe", value: "2.500 mm" },
+            { label: "Fenster (Kopfseite)", value: "1.756 × 1.422 mm" },
+            { label: "Außentür", value: "875 × 2.000 mm, Stahltür" },
+          ],
+        },
+        {
+          heading: "Wärmeschutz (rechnerisch, DIN EN ISO 6946)",
+          rows: [
+            { label: "Außenwand · 80 mm", value: "U = 0,262 W/(m²K) — PIR/PUR-Sandwichpaneel (Herstellerangabe)" },
+            { label: "Dach · 100 mm", value: "U = 0,283 W/(m²K) — 40 mm PIR-Sandwichpaneel + 60 mm Steinwolle WLG 035" },
+            { label: "Boden · 122 mm", value: "U = 0,325 W/(m²K) — 100 mm Steinwolle WLG 036 + 20 mm Zementbauplatte + 2 mm PVC" },
+            { label: "Fenster / Außentür", value: "ca. 1,0 W/(m²K) / 1,6 W/(m²K)" },
+          ],
+        },
+        {
+          heading: "Rahmen, Fenster und Türen",
+          rows: [
+            { label: "Bodenrahmen", value: "Stahl S355, 120 × 100 × 5 mm, grundiert und lackiert" },
+            { label: "Fenster", value: "PVC, Zweifachverglasung, Dreh-Kipp, manueller Rollladen" },
+            { label: "Außentür", value: "Stahltür mit Profilzylinderschloss und 3 Schlüsseln" },
+          ],
+        },
+        {
+          heading: "Elektro",
+          rows: [
+            { label: "Einspeisung", value: "CEE 32 A" },
+            { label: "Unterverteilung", value: "32 A, FI/RCBO 40 A / 30 mA, 4 × LS 16 A" },
+            { label: "Anschlüsse", value: "LAN, Antenne, Telekommunikation" },
+          ],
+        },
+      ],
+      partsList: [
+        { pos: "01", name: "Obere Hebeplatte", spec: "10 mm Stahlplatte S355 zum Anheben und Verbinden übereinandergestapelter Container" },
+        { pos: "02", name: "Umlaufender Dachrandträger", spec: "3 mm verzinkter Stahl; integrierte Regenrinne" },
+        { pos: "03", name: "Eckseitiger Dachablauf", spec: "ISO-Überlauf-/Ablauföffnung; Befestigungspunkt für Zubehör" },
+        { pos: "04", name: "Gefalztes Dachblech", spec: "0,6 mm verzinktes Stahlblech; Falzverbindungen mit Dichtband" },
+        { pos: "05", name: "Akustische Trennlage", spec: "3–4 mm schallakustische Trennlage" },
+        { pos: "06", name: "Dachtragprofile", spec: "2 mm kaltgeformte, verzinkte Stahlprofile S235" },
+        { pos: "08", name: "Hauptdachdämmung", spec: "60 mm Mineralwolle (Steinwolle), WLG 035, Brandverhalten A1" },
+        { pos: "09", name: "Dampfsperre", spec: "Dampfsperrfolie aus Polyethylen (PE)" },
+        { pos: "10", name: "Decken-Sandwichelement", spec: "40 mm PU-Sandwichpaneel ZP40, B-s1, d0; glatte Innenseite" },
+        { pos: "11", name: "Elektro-Unterverteilung", spec: "32 A; FI/RCBO 40 A / 30 mA; 4 × LS 16 A, Charakteristik A/B" },
+        { pos: "12", name: "Strom- und Datenanschlüsse", spec: "CEE-Einspeisung 32 A; separate Anschlüsse für LAN, Antenne und Telekommunikation" },
+        { pos: "13", name: "Dachanschluss-Abdeckblech", spec: "Gekantetes Anschlussblech; abgedichteter Übergang zwischen Dach und Rand" },
+        { pos: "14", name: "Wandbefestigungsprofil", spec: "2,5 mm gekantetes, verzinktes U-Profil; Befestigung am oberen Träger/Paneelauflager" },
+        { pos: "15", name: "Dichtband", spec: "Vorkomprimiertes Dichtband an den Stoßfugen der Sandwichpaneele" },
+        { pos: "16", name: "Wand-Sandwichelement", spec: "80 mm PIR/PUR-Sandwichpaneel, B-s1, d0; glatte Innenseite; sichtbare Fuge" },
+        { pos: "17", name: "Oberes Fenster-U-Profil", spec: "2 mm verzinktes Stahlprofil S235; oberes Fensterauflager" },
+        { pos: "18", name: "Fensterbank", spec: "Gekantetes, lackiertes Stahlblech, verzinkt; 0,8–1,0 mm" },
+        { pos: "19", name: "Rollladen", spec: "Kunststoffrollladen, manuell" },
+        { pos: "20", name: "Kunststofffenster", spec: "PVC-Fenstersystem; Zweifachverglasung; Dreh-Kipp; ca. 1,0 W/(m²K)" },
+        { pos: "21", name: "Bodenanschluss-Abdeckblech", spec: "Sockel-/Abschlussblech; abgedichteter Übergang zwischen Boden und Rand" },
+        { pos: "22", name: "Unterer umlaufender Rahmenträger", spec: "Rechteck-Hohlprofil 120 × 100 × 5 mm, Stahl S355; grundiert und lackiert, 75–120 µm" },
+        { pos: "23", name: "Bodenaufnahmeprofil für Wandpaneele", spec: "2 mm Stahl-U-Profil mit Entwässerungsöffnungen; Schenkel 22 mm außen / 25 mm innen" },
+        { pos: "24", name: "Fundament bzw. Aufstellfläche", spec: "Betonfundamentplatte" },
+        { pos: "25", name: "Blindbodenblech", spec: "0,63 mm verzinktes Stahlblech; mit umlaufendem Bodenrahmen verschweißt" },
+        { pos: "26", name: "Bodendämmung", spec: "100 mm Mineralwolle (Steinwolle), WLG 036, Brandverhalten A1 (EN 13501-1)" },
+        { pos: "27", name: "Bodentragprofile", spec: "2 mm verzinkte Stahlprofile als tragende Bodenunterkonstruktion" },
+        { pos: "28", name: "Zementgebundene Bodenplatte", spec: "20 mm zementgebundene Bauplatte" },
+        { pos: "29", name: "PVC-Bodenbelag", spec: "2 mm Vinylbodenbelag, Brandverhalten Bfl-s1 (EN 13501-1)" },
+        { pos: "30", name: "Positionierungsplatte", spec: "Kunststoffplatten oder 3 mm verzinkte Stahlplatte zur Positionierung und Verbindung der Module" },
+        { pos: "31", name: "Erdung", spec: "Potentialausgleich-Erdungsanschluss am Stahlrahmen" },
+        { pos: "32", name: "Außentür", spec: "875 × 2.000 mm Stahltür mit Profilzylinderschloss und 3 Schlüsseln; 1,6 W/(m²K)" },
+      ],
       insulationTable: [],
-      loadNote: "Nutzlast 2,0 kN/m², Dach-Schneelast im Standard 1,0 kN/m² (Verstärkung auf Anfrage). Die zulässige Schneelast am Aufstellort ist vor Bestellung zu prüfen.",
+      loadNote: "",
     },
   },
   {
