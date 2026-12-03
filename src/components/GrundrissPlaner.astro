@@ -215,8 +215,8 @@ const status = {
     <div class="mt-4 overflow-hidden rounded border border-line" style="overscroll-behavior: contain;">
       <svg id="planner-svg" viewBox={`0 0 ${WORLD_W} ${WORLD_H}`} class="block w-full touch-none select-none bg-mist" style="aspect-ratio: 3 / 2; overscroll-behavior: contain;">
         <defs>
-          <pattern id="planner-grid" width="1" height="1" patternUnits="userSpaceOnUse"><path d="M 1 0 L 0 0 0 1" fill="none" stroke="#dde2e5" stroke-width="0.02"></path></pattern>
-          <marker id="dim-arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#5f666b"></path></marker>
+          <pattern id="planner-grid" width="1" height="1" patternUnits="userSpaceOnUse"><path d="M 1 0 L 0 0 0 1" fill="none" stroke="#dcd8cc" stroke-width="0.02"></path></pattern>
+          <marker id="dim-arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#5a5a5a"></path></marker>
         </defs>
         <rect id="planner-grid-bg" width={WORLD_W} height={WORLD_H} fill="url(#planner-grid)"></rect>
         <g id="planner-items"></g>
@@ -798,9 +798,9 @@ const status = {
   function addDimension(layer, x1, y1, x2, y2, label, offset = 0.35) {
     const horizontal = Math.abs(y2-y1) < Math.abs(x2-x1);
     const ox = horizontal ? 0 : offset; const oy = horizontal ? offset : 0;
-    const l = svgEl("line", { x1:x1+ox, y1:y1+oy, x2:x2+ox, y2:y2+oy, stroke:"#5f666b", "stroke-width":"0.025", "marker-start":"url(#dim-arrow)", "marker-end":"url(#dim-arrow)" });
+    const l = svgEl("line", { x1:x1+ox, y1:y1+oy, x2:x2+ox, y2:y2+oy, stroke:"#5a5a5a", "stroke-width":"0.025", "marker-start":"url(#dim-arrow)", "marker-end":"url(#dim-arrow)" });
     layer.appendChild(l);
-    const t = svgEl("text", { x:(x1+x2)/2+ox, y:(y1+y2)/2+oy-0.08, "text-anchor":"middle", "font-size":"0.22", fill:"#5f666b", "paint-order":"stroke", stroke:"white", "stroke-width":"0.08" });
+    const t = svgEl("text", { x:(x1+x2)/2+ox, y:(y1+y2)/2+oy-0.08, "text-anchor":"middle", "font-size":"0.22", fill:"#5a5a5a", "paint-order":"stroke", stroke:"white", "stroke-width":"0.08" });
     t.textContent = label; layer.appendChild(t);
   }
 
@@ -817,7 +817,7 @@ const status = {
       const g = svgEl("g", { "data-kind":"container", "data-id":item.id, class:"planner-object", transform:`translate(${item.x} ${item.y}) rotate(${item.rot} ${item.width/2} ${item.length/2})` });
       g.style.cursor = activeTool === "select" ? "grab" : "crosshair";
       const selectedNow = selectedContainerIds.has(item.id);
-      g.appendChild(svgEl("rect", { width:item.width, height:item.length, fill:"#fff", stroke:"none" }));
+      g.appendChild(svgEl("rect", { width:item.width, height:item.length, fill:"#f6f3ec", stroke:"none" }));
 
       // Every module keeps its own sandwich panel. Adjacent, ungrouped modules therefore show
       // two separate panels with the real 15 mm installation gap in between.
@@ -826,7 +826,7 @@ const status = {
         if(a.a.id===item.id) shared[worldSideToLocal(item,a.aSide)]={other:a.b, relation:a};
         if(a.b.id===item.id) shared[worldSideToLocal(item,a.bSide)]={other:a.a, relation:a};
       }
-      const wallFill=selectedNow?"#c84a2f":"#15181b";
+      const wallFill=selectedNow?"#000000":"#111111";
       for(const side of ["top","right","bottom","left"]){
         const sh=shared[side];
         if(sh && item.groupId && sh.other.groupId===item.groupId) continue;
@@ -838,15 +838,15 @@ const status = {
       }
 
       if(!item.groupId){
-        const text = svgEl("text", { x:item.width/2, y:item.length/2-0.10, "text-anchor":"middle", "dominant-baseline":"middle", "font-size":"0.28", fill:"#15181b", transform:`rotate(${-item.rot} ${item.width/2} ${item.length/2})` });
+        const text = svgEl("text", { x:item.width/2, y:item.length/2-0.10, "text-anchor":"middle", "dominant-baseline":"middle", "font-size":"0.28", fill:"#111111", transform:`rotate(${-item.rot} ${item.width/2} ${item.length/2})` });
         text.textContent = displayNames.get(item.id); g.appendChild(text);
-        const areaText=svgEl("text",{x:item.width/2,y:item.length/2+0.26,"text-anchor":"middle","dominant-baseline":"middle","font-size":"0.20",fill:"#5f666b",transform:`rotate(${-item.rot} ${item.width/2} ${item.length/2})`});
+        const areaText=svgEl("text",{x:item.width/2,y:item.length/2+0.26,"text-anchor":"middle","dominant-baseline":"middle","font-size":"0.20",fill:"#5a5a5a",transform:`rotate(${-item.rot} ${item.width/2} ${item.length/2})`});
         areaText.textContent=`${netArea(item,adj).toFixed(2)} m² netto`; g.appendChild(areaText);
       } else {
-        const moduleId=svgEl("text",{x:item.width-0.16,y:0.30,"text-anchor":"end","font-size":"0.14",fill:"#5f666b",transform:`rotate(${-item.rot} ${item.width/2} ${item.length/2})`});
+        const moduleId=svgEl("text",{x:item.width-0.16,y:0.30,"text-anchor":"end","font-size":"0.14",fill:"#5a5a5a",transform:`rotate(${-item.rot} ${item.width/2} ${item.length/2})`});
         moduleId.textContent=displayNames.get(item.id); g.appendChild(moduleId);
       }
-      const panelText=svgEl("text",{x:0.18,y:0.30,"font-size":"0.14",fill:"#5f666b",transform:`rotate(${-item.rot} ${item.width/2} ${item.length/2})`});
+      const panelText=svgEl("text",{x:0.18,y:0.30,"font-size":"0.14",fill:"#5a5a5a",transform:`rotate(${-item.rot} ${item.width/2} ${item.length/2})`});
       panelText.textContent=`AW ${item.outerWallMm} / TW ${item.innerWallMm} mm`; g.appendChild(panelText);
       itemsLayer.appendChild(g);
 
@@ -863,9 +863,9 @@ const status = {
       renderedGroups.add(item.groupId);
       const gb=groupBounds(item.groupId); if(!gb) continue;
       const gx=(gb.minX+gb.maxX)/2, gy=(gb.minY+gb.maxY)/2;
-      const gt=svgEl("text",{x:gx,y:gy-0.10,"text-anchor":"middle","font-size":"0.30",fill:"#15181b","font-weight":"600","paint-order":"stroke",stroke:"white","stroke-width":"0.10"});
+      const gt=svgEl("text",{x:gx,y:gy-0.10,"text-anchor":"middle","font-size":"0.30",fill:"#111111","font-weight":"600","paint-order":"stroke",stroke:"white","stroke-width":"0.10"});
       gt.textContent=groupRoomName(item.groupId); itemsLayer.appendChild(gt);
-      const ga=svgEl("text",{x:gx,y:gy+0.25,"text-anchor":"middle","font-size":"0.21",fill:"#5f666b","paint-order":"stroke",stroke:"white","stroke-width":"0.08"});
+      const ga=svgEl("text",{x:gx,y:gy+0.25,"text-anchor":"middle","font-size":"0.21",fill:"#5a5a5a","paint-order":"stroke",stroke:"white","stroke-width":"0.08"});
       ga.textContent=`${groupNetArea(item.groupId,adj).toFixed(2)} m² netto`; itemsLayer.appendChild(ga);
     }
 
@@ -873,14 +873,14 @@ const status = {
       const selectedNow = selectedElementIds.has(e.id);
       if (e.type === "wall") {
         const g = svgEl("g", { "data-kind":"element", "data-id":e.id, class:"planner-object" }); g.style.cursor="pointer";
-        g.appendChild(svgEl("line", { x1:e.x1,y1:e.y1,x2:e.x2,y2:e.y2,stroke:selectedNow?"#c84a2f":"#15181b","stroke-width":Math.max(.06,e.thicknessMm/1000),"stroke-linecap":"square" }));
+        g.appendChild(svgEl("line", { x1:e.x1,y1:e.y1,x2:e.x2,y2:e.y2,stroke:selectedNow?"#000000":"#111111","stroke-width":Math.max(.06,e.thicknessMm/1000),"stroke-linecap":"square" }));
         elementsLayer.appendChild(g);
         if (selectedNow) addDimension(overlayLayer,e.x1,e.y1,e.x2,e.y2,`${Math.hypot(e.x2-e.x1,e.y2-e.y1).toFixed(2)} m`,.25);
       } else if(e.type==="stair") {
         const g=svgEl("g",{"data-kind":"element","data-id":e.id,class:"planner-object",transform:`translate(${e.x} ${e.y}) rotate(${e.rot||0})`}); g.style.cursor="grab";
-        g.appendChild(svgEl("rect",{x:-e.width/2,y:-e.length/2,width:e.width,height:e.length,fill:"#fff",stroke:selectedNow?"#c84a2f":"#15181b","stroke-width":".04"}));
-        const steps=8; for(let n=1;n<steps;n++){const yy=-e.length/2+n*e.length/steps;g.appendChild(svgEl("line",{x1:-e.width/2,y1:yy,x2:e.width/2,y2:yy,stroke:"#5f666b","stroke-width":".02"}));}
-        g.appendChild(svgEl("line",{x1:0,y1:e.length*.30,x2:0,y2:-e.length*.30,stroke:"#15181b","stroke-width":".035","marker-end":"url(#dim-arrow)"}));
+        g.appendChild(svgEl("rect",{x:-e.width/2,y:-e.length/2,width:e.width,height:e.length,fill:"#f6f3ec",stroke:selectedNow?"#000000":"#111111","stroke-width":".04"}));
+        const steps=8; for(let n=1;n<steps;n++){const yy=-e.length/2+n*e.length/steps;g.appendChild(svgEl("line",{x1:-e.width/2,y1:yy,x2:e.width/2,y2:yy,stroke:"#5a5a5a","stroke-width":".02"}));}
+        g.appendChild(svgEl("line",{x1:0,y1:e.length*.30,x2:0,y2:-e.length*.30,stroke:"#111111","stroke-width":".035","marker-end":"url(#dim-arrow)"}));
         elementsLayer.appendChild(g);
       } else {
         const pose = openingPose(e); if (!pose) continue;
@@ -889,35 +889,35 @@ const status = {
         if (e.type === "window") {
           const clearance=openingClearance(e,pose);
           const glassHalf=Math.min(.045,Math.max(.018,pose.wallThickness*.25));
-          g.appendChild(svgEl("rect",{x:-e.width/2-.03,y:clearance.centerY-clearance.depth/2,width:e.width+.06,height:clearance.depth,fill:"#ffffff",stroke:"none"}));
-          g.appendChild(svgEl("line",{x1:-e.width/2,y1:-glassHalf,x2:e.width/2,y2:-glassHalf,stroke:selectedNow?"#c84a2f":"#15181b","stroke-width":".03"}));
-          g.appendChild(svgEl("line",{x1:-e.width/2,y1:glassHalf,x2:e.width/2,y2:glassHalf,stroke:selectedNow?"#c84a2f":"#15181b","stroke-width":".03"}));
-          g.appendChild(svgEl("line",{x1:-e.width/2,y1:-.1,x2:-e.width/2,y2:.1,stroke:"#15181b","stroke-width":".025"}));
-          g.appendChild(svgEl("line",{x1:e.width/2,y1:-.1,x2:e.width/2,y2:.1,stroke:"#15181b","stroke-width":".025"}));
-          if((e.windowType||"single")==="double") g.appendChild(svgEl("line",{x1:0,y1:-.11,x2:0,y2:.11,stroke:"#15181b","stroke-width":".025"}));
+          g.appendChild(svgEl("rect",{x:-e.width/2-.03,y:clearance.centerY-clearance.depth/2,width:e.width+.06,height:clearance.depth,fill:"#f6f3ec",stroke:"none"}));
+          g.appendChild(svgEl("line",{x1:-e.width/2,y1:-glassHalf,x2:e.width/2,y2:-glassHalf,stroke:selectedNow?"#000000":"#111111","stroke-width":".03"}));
+          g.appendChild(svgEl("line",{x1:-e.width/2,y1:glassHalf,x2:e.width/2,y2:glassHalf,stroke:selectedNow?"#000000":"#111111","stroke-width":".03"}));
+          g.appendChild(svgEl("line",{x1:-e.width/2,y1:-.1,x2:-e.width/2,y2:.1,stroke:"#111111","stroke-width":".025"}));
+          g.appendChild(svgEl("line",{x1:e.width/2,y1:-.1,x2:e.width/2,y2:.1,stroke:"#111111","stroke-width":".025"}));
+          if((e.windowType||"single")==="double") g.appendChild(svgEl("line",{x1:0,y1:-.11,x2:0,y2:.11,stroke:"#111111","stroke-width":".025"}));
           if((e.shutter||"none")==="roller"){
             const sy=-pose.interiorSign*.16;
-            g.appendChild(svgEl("line",{x1:-e.width/2,y1:sy,x2:e.width/2,y2:sy,stroke:"#5f666b","stroke-width":".04"}));
-            for(let x=-e.width/2+.12;x<e.width/2;x+=.18) g.appendChild(svgEl("line",{x1:x,y1:sy-.035,x2:x,y2:sy+.035,stroke:"#5f666b","stroke-width":".018"}));
+            g.appendChild(svgEl("line",{x1:-e.width/2,y1:sy,x2:e.width/2,y2:sy,stroke:"#5a5a5a","stroke-width":".04"}));
+            for(let x=-e.width/2+.12;x<e.width/2;x+=.18) g.appendChild(svgEl("line",{x1:x,y1:sy-.035,x2:x,y2:sy+.035,stroke:"#5a5a5a","stroke-width":".018"}));
           }
         } else {
           const clearance=openingClearance(e,pose);
-          g.appendChild(svgEl("rect",{x:-e.width/2-.03,y:clearance.centerY-clearance.depth/2,width:e.width+.06,height:clearance.depth,fill:"#ffffff",stroke:"none"}));
+          g.appendChild(svgEl("rect",{x:-e.width/2-.03,y:clearance.centerY-clearance.depth/2,width:e.width+.06,height:clearance.depth,fill:"#f6f3ec",stroke:"none"}));
           const hinge=(e.hinge||"left")==="left"?-e.width/2:e.width/2;
           const closed=(e.hinge||"left")==="left"?e.width/2:-e.width/2;
           const dir=(e.swing||"inside")==="inside"?pose.interiorSign:-pose.interiorSign;
           const openX=hinge, openY=dir*e.width;
-          g.appendChild(svgEl("line",{x1:hinge,y1:0,x2:openX,y2:openY,stroke:selectedNow?"#c84a2f":"#15181b","stroke-width":".035"}));
+          g.appendChild(svgEl("line",{x1:hinge,y1:0,x2:openX,y2:openY,stroke:selectedNow?"#000000":"#111111","stroke-width":".035"}));
           const sweep=((e.hinge||"left")==="left") === (dir>0) ? 1 : 0;
-          g.appendChild(svgEl("path",{d:`M ${closed} 0 A ${e.width} ${e.width} 0 0 ${sweep} ${openX} ${openY}`,fill:"none",stroke:"#5f666b","stroke-width":".025"}));
-          g.appendChild(svgEl("circle",{cx:hinge,cy:0,r:.035,fill:"#15181b"}));
+          g.appendChild(svgEl("path",{d:`M ${closed} 0 A ${e.width} ${e.width} 0 0 ${sweep} ${openX} ${openY}`,fill:"none",stroke:"#5a5a5a","stroke-width":".025"}));
+          g.appendChild(svgEl("circle",{cx:hinge,cy:0,r:.035,fill:"#111111"}));
         }
-        const tag=svgEl("text",{x:0,y:pose.interiorSign*(pose.wallThickness/2+.22),"text-anchor":"middle","font-size":"0.15",fill:"#5f666b","paint-order":"stroke",stroke:"white","stroke-width":"0.07"});
+        const tag=svgEl("text",{x:0,y:pose.interiorSign*(pose.wallThickness/2+.22),"text-anchor":"middle","font-size":"0.15",fill:"#5a5a5a","paint-order":"stroke",stroke:"white","stroke-width":"0.07"});
         tag.textContent=openingLabel(e); g.appendChild(tag);
         elementsLayer.appendChild(g);
       }
     }
-    if (wallStart) overlayLayer.appendChild(svgEl("circle",{cx:wallStart.x,cy:wallStart.y,r:.12,fill:"#c84a2f"}));
+    if (wallStart) overlayLayer.appendChild(svgEl("circle",{cx:wallStart.x,cy:wallStart.y,r:.12,fill:"#000000"}));
     rotateBtn.disabled = !(selectedContainerIds.size===1 || selectedElement()?.type==="stair");
     deleteBtn.disabled = !selected && selectedContainerIds.size===0;
     groupBtn.disabled = selectedContainerIds.size<2;
@@ -1332,8 +1332,8 @@ const status = {
     const ov=clone.querySelector("#planner-overlay"); if(ov)ov.innerHTML="";
     const grid=clone.querySelector("#planner-grid-bg"); if(grid)grid.remove();
     // PDF must never inherit editor selection highlighting.
-    clone.querySelectorAll('[fill="#c84a2f"]').forEach(n=>n.setAttribute("fill","#15181b"));
-    clone.querySelectorAll('[stroke="#c84a2f"]').forEach(n=>n.setAttribute("stroke","#15181b"));
+    clone.querySelectorAll('[fill="#000000"]').forEach(n=>n.setAttribute("fill","#111111"));
+    clone.querySelectorAll('[stroke="#000000"]').forEach(n=>n.setAttribute("stroke","#111111"));
 
     const b=planBounds();
     const overallW=b.maxX-b.minX, overallH=b.maxY-b.minY;
@@ -1343,7 +1343,7 @@ const status = {
     const temp=document.createElementNS(NS,"g"); temp.setAttribute("id","export-dimensions"); clone.appendChild(temp);
 
     // Extension lines + overall dimensions placed clearly outside the building.
-    const extStroke="#8a9196";
+    const extStroke="#5a5a5a";
     for(const x of [b.minX,b.maxX]) temp.appendChild(svgEl("line",{x1:x,y1:b.minY-.05,x2:x,y2:b.minY-.82,stroke:extStroke,"stroke-width":".018"}));
     for(const y of [b.minY,b.maxY]) temp.appendChild(svgEl("line",{x1:b.minX-.05,y1:y,x2:b.minX-.82,y2:y,stroke:extStroke,"stroke-width":".018"}));
     addDimension(temp,b.minX,b.minY-.70,b.maxX,b.minY-.70,`${overallW.toFixed(3)} m`,-.18);
@@ -1358,7 +1358,7 @@ const status = {
     for(let k=0;k<ys.length-1;k++){ const d=ys[k+1]-ys[k]; if(d>.05) addDimension(temp,leftX,ys[k],leftX,ys[k+1],`${d.toFixed(3)} m`,0); }
 
     // Explicit paneel legend so wall construction remains readable even on dense plans.
-    const legend=svgEl("text",{x:b.minX,y:b.maxY+.56,"font-size":".15",fill:"#5f666b"});
+    const legend=svgEl("text",{x:b.minX,y:b.maxY+.56,"font-size":".15",fill:"#5a5a5a"});
     legend.textContent=`Paneelangaben im Modul: AW = Außenwand · TW = Trennwand · Montagefuge zwischen Modulen = 15 mm · ${storeys} Geschoss${storeys===1?"":"e"}`;
     temp.appendChild(legend);
     return {clone,box:exportBox};

@@ -83,15 +83,25 @@ const specRows = [
 
   <section class="mx-auto max-w-(--container-wide) px-6 py-16">
     <h2 class="text-2xl sm:text-3xl">{t("sortiment.variants.title")}</h2>
+    <p class="mt-3 max-w-2xl text-steel">Mögliche Raumaufteilungen, nach Containergröße sortiert. Weitere Varianten und individuelle Grundrisse auf Anfrage.</p>
+    <nav class="mt-5 flex flex-wrap gap-2" aria-label="Beispielgrundrisse nach Größe">
+      {product.categories.map((cat) => (
+        <a href={`#groesse-${cat.key}`} class="border border-ink px-3 py-1.5 font-mono text-xs text-ink hover:bg-ink hover:text-paper">
+          {cat.label.split(" · ")[0]} ({cat.types.length})
+        </a>
+      ))}
+    </nav>
     {product.categories.map((cat) => (
-      <div class="mt-8 first:mt-6">
-        <p class="icon-topline">{cat.label}</p>
+      <div id={`groesse-${cat.key}`} class="mt-10 scroll-mt-4">
+        <h3 class="border-b-2 border-ink pb-2 text-lg">{cat.label}</h3>
         <div class="mt-4 grid gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
           {cat.types.map((t2) => (
-            <div class="rounded-lg border border-line bg-paper p-3">
-              <p class="text-xs text-steel">{t2.name}</p>
-              <div class="mt-2 flex justify-center rounded bg-mist/60 py-2" set:html={floorplanSvg(t2, cat.key)} />
-            </div>
+            <figure id={t2.code.toLowerCase()} class="flex flex-col border border-line bg-white p-3">
+              <figcaption>
+                <h4 class="font-body text-sm font-semibold normal-case leading-snug">{t2.name}</h4>
+              </figcaption>
+              <div class="mt-3 flex flex-1 items-end justify-center" set:html={floorplanSvg(t2)} />
+            </figure>
           ))}
         </div>
       </div>
