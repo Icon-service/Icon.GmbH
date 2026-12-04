@@ -9,6 +9,8 @@ import standardBottom from "../assets/mappe/detail-standard-bottom.jpg?url";
 
 /** Example render per series for the cover (delivered through the image service, i.e. with watermark). */
 export const COVER_FILES: Record<string, string> = { "icon-basic": "icon-basic-20ft-modell-1.jpg", "icon-standard": "icon-standard-modell-1.jpg", "icon-comfort": "icon-comfort-zweigeschossig.jpg" };
+/** Inner face of the wall panel as drawn in the cut-out of each series (picture pixels); the planner redraws the wall there. */
+const drawnWallFace: Record<string, number> = { "icon-basic": 623, "icon-standard": 692 };
 /** Series with a technical sheet. */
 const details: Record<string, string[]> = { "icon-basic": [basicTop, basicBottom], "icon-standard": [standardTop, standardBottom] };
 
@@ -24,6 +26,7 @@ export const PROJECT_FOLDER = {
     id: p.id,
     name: p.name.de,
     drawing: details[p.id] ?? null,
+    drawnWallFace: drawnWallFace[p.id] ?? 0,
     sections: details[p.id] ? p.technicalDescription.sections : [],
     parts: details[p.id] ? (p.technicalDescription.partsList ?? []) : [],
     note: p.technicalDescription.sourceNote,

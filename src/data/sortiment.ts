@@ -121,8 +121,8 @@ export const sortiment: SortimentProduct[] = [
       en: "20 ft modular container for site offices, accommodation and sanitary use — welded steel frame with 80 mm sandwich panels.",
     },
     heroLead: {
-      de: "ICON Raumcontainer 20 FT Basic: ca. 6.058 × 2.435 × 2.830 mm, lichte Raumhöhe 2.500 mm. Stahlrahmen, 80 mm PIR/PUR-Sandwichpaneele und Elektroinstallation mit CEE 32 A — für Baustellenbüro, Unterkunft und Sanitär, stapelbar und zu Anlagen kombinierbar.",
-      en: "ICON 20 FT Basic container: approx. 6,058 × 2,435 × 2,830 mm, 2,500 mm clear room height, steel frame, 80 mm PIR/PUR sandwich panels and CEE 32 A electrics — stackable and combinable.",
+      de: "ICON Raumcontainer 20 FT Basic: ca. 6.058 × 2.435 × 2.830 mm, lichte Raumhöhe 2.500 mm. Stahlrahmen, 80 mm PIR/PUR-Sandwichpaneele (optional 60–150 mm) und Elektroinstallation mit CEE 32 A — für Baustellenbüro, Unterkunft und Sanitär, stapelbar und zu Anlagen kombinierbar.",
+      en: "ICON 20 FT Basic container: approx. 6,058 × 2,435 × 2,830 mm, 2,500 mm clear room height, steel frame, 80 mm PIR/PUR sandwich panels (60–150 mm optional) and CEE 32 A electrics — stackable and combinable.",
     },
     categories: categoriesFor("icon-basic"),
     images: [
@@ -131,14 +131,14 @@ export const sortiment: SortimentProduct[] = [
       { file: "icon-basic-20ft-modell-3.jpg", caption: "Fensterfront mit außenliegender Treppe (3D-Ansicht)" },
       { file: "icon-basic-20ft-modell-4.jpg", caption: "Containeranlage in der Vogelperspektive (3D-Ansicht)" },
     ],
-    drawing: { file: "icon-basic-20ft-bauteilliste.png", alt: "ICON Raumcontainer 20 FT Basic: Detailschnitt Außenwand und technische Bauteilliste" },
+    drawing: { file: "icon-basic-20ft-bauteilliste.png", alt: "ICON Raumcontainer 20 FT Basic: Detailschnitt Außenwand und technische Bauteilliste (Serienausführung)" },
     detailBlocksDe: [
       {
         type: "paragraphs",
         heading: "Produktbeschreibung und Einsatzbereiche",
         text: [
           "ICON Basic ist der wirtschaftliche Raumcontainer für Baustellenbüros, Unterkünfte, Sanitärbereiche und Übergangslösungen bei Umbau- und Sanierungsmaßnahmen.",
-          "Der Bodenrahmen aus Stahl S355 ist grundiert und lackiert, die Wände bestehen aus 80 mm PIR/PUR-Sandwichpaneelen. Dach und Boden sind mit Mineralwolle gedämmt; Hebeplatten ermöglichen das Anheben, Stapeln und Verbinden der Container.",
+          "Der Bodenrahmen aus Stahl S355 ist grundiert und lackiert, die Wände bestehen in der Serienausführung aus 80 mm PIR/PUR-Sandwichpaneelen; auf Wunsch sind 60 bis 150 mm mit PIR/PUR-Kern möglich. Dach und Boden sind mit Mineralwolle gedämmt; Hebeplatten ermöglichen das Anheben, Stapeln und Verbinden der Container.",
         ],
       },
     ],
@@ -228,8 +228,8 @@ export const sortiment: SortimentProduct[] = [
       en: "The flexible, customisable solution for temporary use up to 60 months — as office building, school, kindergarten or interim solution during renovation.",
     },
     heroLead: {
-      de: "ICON Raumcontainer, Modultyp Standard: ca. 6.058–10.000 mm lang, 2.435–3.500 mm breit und 2.890 mm hoch, lichte Raumhöhe 2.500 mm. Stahlrahmen, 100 mm PIR/PUR-Sandwichpaneele und Elektroinstallation mit CEE 32 A — für temporäre Nutzung bis 60 Monate als Büro, Schule, Kindergarten oder Übergangslösung, bis zu dreigeschossig kombinierbar.",
-      en: "ICON Standard container: approx. 6,058–10,000 mm long, 2,435–3,500 mm wide and 2,890 mm high, 2,500 mm clear room height, steel frame, 100 mm PIR/PUR sandwich panels and CEE 32 A electrics — for temporary use up to 60 months as office, school, kindergarten or interim space, combinable up to three storeys.",
+      de: "ICON Raumcontainer, Modultyp Standard: ca. 6.058–10.000 mm lang, 2.435–3.500 mm breit und 2.890 mm hoch, lichte Raumhöhe 2.500 mm. Stahlrahmen, 100 mm PIR/PUR-Sandwichpaneele (optional 60–150 mm PIR/PUR oder 100–200 mm Mineralwolle) und Elektroinstallation mit CEE 32 A — für temporäre Nutzung bis 60 Monate als Büro, Schule, Kindergarten oder Übergangslösung, bis zu dreigeschossig kombinierbar.",
+      en: "ICON Standard container: approx. 6,058–10,000 mm long, 2,435–3,500 mm wide and 2,890 mm high, 2,500 mm clear room height, steel frame, 100 mm PIR/PUR sandwich panels (optionally 60–150 mm PIR/PUR or 100–200 mm mineral wool) and CEE 32 A electrics — for temporary use up to 60 months as office, school, kindergarten or interim space, combinable up to three storeys.",
     },
     categories: categoriesFor("icon-standard"),
     images: [
@@ -241,14 +241,14 @@ export const sortiment: SortimentProduct[] = [
       { file: "icon-standard-modell-6.jpg", caption: "Ansicht einer zweigeschossigen Containerreihe mit Sanitärfenstern" },
       { file: "icon-standard-modell-7.jpg", caption: "Seitenansicht zweier Baukörper mit Außentreppen" },
     ],
-    drawing: { file: "icon-standard-bauteilliste-rev2.png", alt: "ICON Raumcontainer, Modultyp Standard: Detailschnitt Außenwand und technische Bauteilliste" },
+    drawing: { file: "icon-standard-bauteilliste-rev2.png", alt: "ICON Raumcontainer, Modultyp Standard: Detailschnitt Außenwand und technische Bauteilliste (Serienausführung)" },
     detailBlocksDe: [
       {
         type: "paragraphs",
         heading: "Produktbeschreibung und Einsatzbereiche",
         text: [
           "ICON Standard deckt die klassischen temporären Einsatzfälle ab: Bürogebäude, Schulen oder Kindergärten sowie Übergangslösungen bei Umbau- und Sanierungsmaßnahmen, in der Regel bis 60 Monate Standzeit.",
-          "Der Bodenrahmen aus Stahl S355 ist grundiert und lackiert, die Wände bestehen aus 100 mm PIR/PUR-Sandwichpaneelen. Dach und Boden sind mit Mineralwolle gedämmt; Hebeplatten ermöglichen das Anheben, Stapeln und Verbinden der Container.",
+          "Der Bodenrahmen aus Stahl S355 ist grundiert und lackiert, die Wände bestehen in der Serienausführung aus 100 mm PIR/PUR-Sandwichpaneelen; auf Wunsch sind 60 bis 150 mm mit PIR/PUR-Kern oder 100 bis 200 mm mit Mineralwollkern möglich. Dach und Boden sind mit Mineralwolle gedämmt; Hebeplatten ermöglichen das Anheben, Stapeln und Verbinden der Container.",
           "Die Baureihe umfasst Raum- und Flurcontainer, Treppencontainer für mehrgeschossige Anlagen sowie Sanitärcontainer in verschiedenen WC- und Duschausführungen — alle mit denselben Grundmaßen kombinierbar.",
         ],
       },

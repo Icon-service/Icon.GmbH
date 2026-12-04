@@ -3,6 +3,7 @@ import { PLANNER_BAUREIHEN } from "../data/plannerCatalog";
 import { floorplanPreview, planModel, PLAN_SCALE } from "../lib/floorplan";
 import { markSvg, badgeSvg, MARK_RATIO, BADGE_RATIO } from "../lib/logo.mjs";
 import { PROJECT_FOLDER, COVER_FILES } from "../data/projectFolder";
+import { WALL_CORES, SERIES_WALLS } from "../data/wallPanels";
 import { getImage as optimizeImage } from "astro:assets";
 import { getImage as sourceImage } from "../lib/images";
 import { useTranslations, type Lang } from "../i18n/utils";
@@ -64,6 +65,13 @@ const status = {
 };
 ---
 
+<p class="mb-4 border border-ink bg-mist p-3 text-sm text-ink md:hidden">
+  {lang === "de"
+    ? "Hinweis: Fürs Handy ist der Grundrissplaner leider nicht ideal. Am besten planen Sie am Computer oder Tablet."
+    : "Please note: the floor planner is not ideal on a phone. It works best on a computer or tablet."}
+</p>
+
+<div id="planner-app" class="bg-paper">
 <div id="planner-picker" class="card mb-8 p-4 sm:p-5">
   <p class="text-xs font-bold uppercase tracking-wider text-steel">{lang === "de" ? "1. Was brauchen Sie?" : "1. What do you need?"}</p>
   <div class="mt-2 flex flex-wrap gap-2">
@@ -104,33 +112,44 @@ const status = {
   <div class="flex flex-col gap-5">
     <div class="card bg-mist p-4 text-xs text-steel">
       {lang === "de"
-        ? "Rechtsklick auf die freie Fläche: Trennwand, Tür, Fenster oder Treppe hinzufügen (Esc bricht ab). Rechtsklick auf einen Container: drehen, gruppieren oder löschen. Rechtsklick auf eine platzierte Tür/Fenster/Trennwand: Ausführung ändern oder löschen — bei mehreren gleichzeitig ausgewählten (Shift + Klick) gilt die Änderung für alle. Navigation: Mausrad = Zoom, mittlere Maustaste gedrückt halten und ziehen = Plan verschieben."
-        : "Right-click the empty canvas to add a partition, door, window or stair (Esc cancels). Right-click a container to rotate, group or delete it. Right-click a placed door/window/partition to change its options or delete it — with several selected at once (Shift + click), the change applies to all of them. Navigation: mouse wheel = zoom, hold the middle mouse button and drag = pan."}
+        ? "Mehrere Geschosse: über der Zeichenfläche mit „+ Geschoss darüber“ anlegen und einzeln planen. Rechtsklick auf die freie Fläche: Trennwand, Tür, Fenster oder Treppe hinzufügen (Esc bricht ab). Rechtsklick auf einen Container: drehen, gruppieren oder löschen. Rechtsklick auf eine platzierte Tür/Fenster/Trennwand: Ausführung ändern oder löschen — bei mehreren gleichzeitig ausgewählten (Shift + Klick) gilt die Änderung für alle. Navigation: Mausrad = Zoom, mittlere Maustaste gedrückt halten und ziehen = Plan verschieben."
+        : "Several floors: add them above the drawing area and plan each one. Right-click the empty canvas to add a partition, door, window or stair (Esc cancels). Right-click a container to rotate, group or delete it. Right-click a placed door/window/partition to change its options or delete it — with several selected at once (Shift + click), the change applies to all of them. Navigation: mouse wheel = zoom, hold the middle mouse button and drag = pan."}
     </div>
 
     <div class="card p-4">
       <p class="text-xs font-bold uppercase tracking-wider text-steel">{lang === "de" ? "Anlage" : "Building"}</p>
       <div class="mt-3 space-y-3">
-        <label class="block text-xs font-semibold text-steel">{lang === "de" ? "Geschosse" : "Storeys"}
-          <select id="planner-storeys" class="mt-1 w-full rounded border border-line bg-paper px-2 py-2 text-sm text-ink">
-            <option value="1">1</option><option value="2">2</option><option value="3">3</option>
-          </select>
-        </label>
-        <div class="border-t border-line pt-3">
-          <p class="text-xs font-bold uppercase tracking-wider text-steel">{lang === "de" ? "Paneele – gesamte Anlage" : "Panels – entire building"}</p>
-          <label class="mt-2 block text-xs font-semibold text-steel">{lang === "de" ? "Außenwand / Außenhülle" : "External wall / shell"}
-            <select id="planner-outer-wall" class="mt-1 w-full rounded border border-line bg-paper px-2 py-2 text-sm text-ink">
-              {[60,80,100,120,150,180,200].map((mm) => <option value={mm} selected={mm === 100}>{mm} mm</option>)}
-            </select>
-          </label>
-          <label class="mt-3 block text-xs font-semibold text-steel">{lang === "de" ? "Trennwand je Container" : "Partition panel per container"}
-            <select id="planner-inner-wall" class="mt-1 w-full rounded border border-line bg-paper px-2 py-2 text-sm text-ink">
-              {[60,80,100,120,150,180,200].map((mm) => <option value={mm} selected={mm === 100}>{mm} mm</option>)}
-            </select>
-          </label>
-          <p class="mt-2 text-xs text-steel">{lang === "de" ? "Diese beiden Werte gelten automatisch für alle vorhandenen und neu hinzugefügten Container. Zwei benachbarte Module mit 60 mm Trennwand ergeben 60 + 15 mm Montagefuge + 60 mm." : "These values automatically apply to all existing and newly added containers. Two adjacent modules with 60 mm partition panels result in 60 + 15 mm installation gap + 60 mm."}</p>
+        <div>
+          <p class="text-xs font-bold uppercase tracking-wider text-steel">{lang === "de" ? "Wandpaneele je Serie" : "Wall panels per series"}</p>
+          {catalog.map((b) => {
+            const s = SERIES_WALLS[b.id];
+            const core = s?.standard.core;
+            const plain = [60, 80, 100, 120, 150, 180, 200];
+            const field = "mt-1 w-full rounded border border-line bg-paper px-2 py-2 text-sm text-ink";
+            return (
+              <div class="planner-panels mt-3 border-t border-line pt-3" data-series={b.id} hidden={!s}>
+                <p class="text-sm font-bold text-ink">{b.label}</p>
+                <label class="mt-2 block text-xs font-semibold text-steel" hidden={!s}>{lang === "de" ? "Dämmkern" : "Insulation core"}
+                  <select class={`planner-core ${field}`} disabled={!s || Object.keys(s.outer).length < 2}>
+                    {s && Object.keys(s.outer).map((key) => <option value={key}>{key === "pir" ? "PIR/PUR" : lang === "de" ? "Mineralwolle" : "Mineral wool"}</option>)}
+                  </select>
+                </label>
+                <div class="mt-2 grid grid-cols-2 gap-2">
+                  {(["outer", "inner"] as const).map((part) => (
+                    <label class="block text-xs font-semibold text-steel">{part === "outer" ? (lang === "de" ? "Außenwand" : "External wall") : (lang === "de" ? "Trennwand" : "Partition")}
+                      <select class={`planner-thickness ${field}`} data-part={part}>
+                        {(s ? s[part][core!]! : plain).map((mm) => <option value={mm} selected={mm === (s?.standard.mm ?? 100)}>{mm} mm</option>)}
+                      </select>
+                    </label>
+                  ))}
+                </div>
+                <p class="planner-panel-info mt-1.5 text-xs text-steel">{s ? "" : lang === "de" ? "Wandaufbau ICON Comfort folgt." : "ICON Comfort wall build-up to follow."}</p>
+              </div>
+            );
+          })}
+          <p class="mt-3 text-xs text-steel">{lang === "de" ? "Dickere Wände verkleinern die Nutzfläche innen, die Außenmaße bleiben gleich. Kennwerte laut Paneelhersteller; sie gelten für das Paneel, nicht für den gesamten Container." : "Thicker walls reduce the usable area; outer dimensions stay the same. Values as stated by the panel manufacturer; they apply to the panel, not the complete container."}</p>
         </div>
-        <p class="text-xs text-steel">{lang === "de" ? "Geschosszahl und Paneelstärken gelten als Projekteinstellungen für die komplette Anlage." : "Storey count and panel thicknesses are project settings for the entire building."}</p>
+        <p class="text-xs text-steel">{lang === "de" ? "Die Wandwahl gilt für alle Geschosse. Geschosse werden direkt über der Zeichenfläche angelegt und einzeln geplant." : "The wall choice applies to all floors. Floors are added right above the drawing area and planned individually."}</p>
       </div>
     </div>
 
@@ -161,7 +180,7 @@ const status = {
           <p class="mt-1 text-xs text-steel">{lang === "de" ? "Im PDF erscheint dieser Name einmal mittig über der gemeinsamen Nettofläche." : "In the PDF this name appears once above the common net area."}</p>
         </div>
         <div class="rounded border border-line bg-mist p-3 text-xs text-steel">
-          {lang === "de" ? "Paneelstärken werden zentral unter „Anlage“ eingestellt und gelten für alle Module." : "Panel thicknesses are configured centrally under Building and apply to every module."}
+          {lang === "de" ? "Wandpaneele werden je Serie unter „Anlage“ eingestellt und gelten für alle Module dieser Serie." : "Wall panels are set per series under Building and apply to every module of that series."}
         </div>
         <div class="rounded border border-line bg-mist p-3">
           <div hidden class="flex items-center justify-between gap-3 text-sm"><span class="text-steel">{lang === "de" ? "Außenfläche" : "Gross area"}</span><strong id="planner-gross-area" class="text-ink">–</strong></div>
@@ -296,6 +315,7 @@ const status = {
         <button type="button" id="planner-zoom-out" class="btn-outline px-3 py-1.5 text-sm text-ink" aria-label="Zoom out">−</button>
         <button type="button" id="planner-zoom-reset" class="btn-outline px-3 py-1.5 text-sm text-ink">100%</button>
         <button type="button" id="planner-zoom-in" class="btn-outline px-3 py-1.5 text-sm text-ink" aria-label="Zoom in">+</button>
+        <button type="button" id="planner-fullscreen" class="btn-outline px-3 py-1.5 text-sm text-ink" aria-pressed="false">{lang === "de" ? "Vollbild" : "Full screen"}</button>
         <button type="button" id="planner-export" class="btn-outline px-3 py-1.5 text-sm text-ink">{lang === "de" ? "PDF-Projektmappe" : "PDF project folder"}</button>
       </div>
     </div>
@@ -317,23 +337,44 @@ const status = {
     </label>
 
     <div id="planner-total-summary" class="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-steel">
-      <span>{lang === "de" ? "Gesamt:" : "Total:"} <strong id="planner-total-modules" class="text-ink">0</strong></span>
+      <span><span id="planner-total-label">{lang === "de" ? "Gesamt:" : "Total:"}</span> <strong id="planner-total-modules" class="text-ink">0</strong></span>
       <span hidden>{lang === "de" ? "Brutto:" : "Gross:"} <strong id="planner-total-gross" class="text-ink">0.00 m²</strong></span>
       <span>{lang === "de" ? "Nutzfläche innen:" : "Usable internal area:"} <strong id="planner-total-net" class="text-ink">0.00 m²</strong></span>
+      <span id="planner-total-all" class="font-semibold text-ink" hidden></span>
     </div>
 
-    <div class="mt-4 overflow-hidden rounded border border-line" style="overscroll-behavior: contain;">
+    <div class="mt-4 flex flex-wrap items-center gap-2" role="toolbar" aria-label={lang === "de" ? "Geschosse" : "Floors"}>
+      <span class="text-xs font-bold uppercase tracking-wider text-steel">{lang === "de" ? "Geschoss" : "Floor"}</span>
+      <div class="flex">
+        {(lang === "de" ? ["EG", "1. OG", "2. OG"] : ["Ground", "1st", "2nd"]).map((name, n) => (
+          <button type="button" class="planner-floor-tab border border-ink px-3 py-1.5 font-mono text-xs uppercase text-ink not-first:border-l-0 hover:bg-mist aria-pressed:bg-ink aria-pressed:text-paper" data-floor={n} aria-pressed={n === 0 ? "true" : "false"} hidden={n > 0}>{name} · <span data-count>0</span></button>
+        ))}
+      </div>
+      <button type="button" id="planner-floor-add" class="border border-ink px-3 py-1.5 font-mono text-xs uppercase text-ink hover:bg-mist disabled:cursor-not-allowed disabled:opacity-40">{lang === "de" ? "+ Geschoss darüber" : "+ Floor above"}</button>
+      <button type="button" id="planner-floor-copy" class="border border-ink px-3 py-1.5 font-mono text-xs uppercase text-ink hover:bg-mist" hidden>{lang === "de" ? "Geschoss darunter kopieren" : "Copy floor below"}</button>
+      <button type="button" id="planner-floor-clear" class="border border-line px-3 py-1.5 font-mono text-xs uppercase text-ink hover:bg-mist" hidden>{lang === "de" ? "Geschoss leeren" : "Empty floor"}</button>
+      <button type="button" id="planner-floor-remove" class="border border-line px-3 py-1.5 font-mono text-xs uppercase text-ink hover:bg-mist" hidden>{lang === "de" ? "Oberstes entfernen" : "Remove top floor"}</button>
+      <label id="planner-below-wrap" class="flex items-center gap-2 text-sm text-ink" hidden>
+        <input type="checkbox" id="planner-show-below" checked class="h-4 w-4 accent-ink" />
+        {lang === "de" ? "Geschoss darunter anzeigen" : "Show floor below"}
+      </label>
+    </div>
+
+    <div class="mt-3 overflow-hidden rounded border border-line" style="overscroll-behavior: contain;">
       <svg id="planner-svg" viewBox={`0 0 ${WORLD_W} ${WORLD_H}`} class="block w-full touch-none select-none bg-mist" style="aspect-ratio: 3 / 2; overscroll-behavior: contain;">
         <defs>
           <pattern id="planner-grid" width="1" height="1" patternUnits="userSpaceOnUse"><path d="M 1 0 L 0 0 0 1" fill="none" stroke="#dcd8cc" stroke-width="0.02"></path></pattern>
           <marker id="dim-arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#5a5a5a"></path></marker>
+          <pattern id="planner-warn" width="0.3" height="0.3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="0.3" stroke="#111111" stroke-width="0.07" stroke-opacity="0.4"></line></pattern>
         </defs>
         <rect id="planner-grid-bg" width={WORLD_W} height={WORLD_H} fill="url(#planner-grid)"></rect>
+        <g id="planner-below" pointer-events="none"></g>
         <g id="planner-items"></g>
         <g id="planner-elements"></g>
         <g id="planner-overlay" pointer-events="none"></g>
       </svg>
     </div>
+    <p id="planner-floor-hint" class="mt-2 text-sm font-semibold text-ink" role="status" aria-live="polite" hidden></p>
     <p class="mt-2 text-xs text-steel">{lang === "de" ? "1 Kästchen = 1 m · Mausrad = Zoom · Mittlere Maustaste + Ziehen = Verschieben · Module rasten mit 15 mm sichtbarem Abstand zueinander ein · Shift + Klick = Mehrfachauswahl." : "1 square = 1 m · Mouse wheel = zoom · Middle mouse + drag = pan · Modules snap together with a 15 mm installation joint · Shift + click = multi-select."}</p>
   </div>
 </div>
@@ -457,6 +498,8 @@ const status = {
   </ul>
 </div>
 
+</div>
+
 <div class="card mt-10 bg-mist p-6 sm:p-8">
   <h3 class="text-lg text-ink">{lang === "de" ? "Skizze an unser Team senden" : "Send sketch to our team"}</h3>
   <p class="mt-2 text-sm text-steel">
@@ -498,6 +541,7 @@ const status = {
     watermark: { svg: markSvg("#111111", 1312), ratio: MARK_RATIO },
     badge: { svg: badgeSvg(1500), ratio: BADGE_RATIO },
     folder,
+    panels: { cores: WALL_CORES, series: SERIES_WALLS },
     worldW: WORLD_W,
     worldH: WORLD_H,
     sending: status.sending,
@@ -532,8 +576,7 @@ const status = {
   const elementProps = document.getElementById("planner-element-properties");
   const selectedProduct = document.getElementById("planner-selected-product");
   const selectedSize = document.getElementById("planner-selected-size");
-  const outerWall = document.getElementById("planner-outer-wall");
-  const innerWall = document.getElementById("planner-inner-wall");
+  const panelBoxes = [...document.querySelectorAll(".planner-panels")];
   const grossAreaEl = document.getElementById("planner-gross-area");
   const netAreaEl = document.getElementById("planner-net-area");
   const copyOpeningsBtn = document.getElementById("planner-copy-openings");
@@ -551,7 +594,18 @@ const status = {
   const windowOptions = document.getElementById("planner-window-options");
   const windowType = document.getElementById("planner-window-type");
   const windowShutter = document.getElementById("planner-window-shutter");
-  const storeysSelect = document.getElementById("planner-storeys");
+  const belowLayer = document.getElementById("planner-below");
+  const floorTabs = [...document.querySelectorAll(".planner-floor-tab")];
+  const floorAddBtn = document.getElementById("planner-floor-add");
+  const floorClearBtn = document.getElementById("planner-floor-clear");
+  const floorCopyBtn = document.getElementById("planner-floor-copy");
+  const floorRemoveBtn = document.getElementById("planner-floor-remove");
+  const showBelow = document.getElementById("planner-show-below");
+  const showBelowWrap = document.getElementById("planner-below-wrap");
+  const floorHint = document.getElementById("planner-floor-hint");
+  const totalLabel = document.getElementById("planner-total-label");
+  const totalLabelText = totalLabel.textContent;
+  const totalAllEl = document.getElementById("planner-total-all");
   const groupNameWrap = document.getElementById("planner-group-name-wrap");
   const groupNameInput = document.getElementById("planner-group-name");
   const stairOptions = document.getElementById("planner-stair-options");
@@ -590,8 +644,19 @@ const status = {
   let selectedElementIds = new Set(); // supports Shift + click multi-select of doors/windows/walls for batch right-click edits
   let nextGroupId = 1;
   const groupNames = new Map();
-  let projectOuterWallMm = Number(outerWall?.value || 100);
-  let projectInnerWallMm = Number(innerWall?.value || 100);
+  // Wall choice per series: insulation core and panel thicknesses. Comfort has plain thicknesses until its data follows.
+  const panelChoice = Object.fromEntries(baureihen.map((b) => {
+    const s = panels.series[b.id];
+    return [b.id, s ? { core: s.standard.core, outer: s.standard.mm, inner: s.standard.mm } : { core: null, outer: 100, inner: 100 }];
+  }));
+  const wallsOf = (series) => ({ outerWallMm: panelChoice[series]?.outer ?? 100, innerWallMm: panelChoice[series]?.inner ?? 100 });
+  const panelData = (series, part) => panels.cores[panelChoice[series].core]?.panels.find((p) => p.mm === panelChoice[series][part]);
+  const isSeriesBuild = (series) => { const s = panels.series[series], c = panelChoice[series]; return !!s && c.core === s.standard.core && c.outer === s.standard.mm; };
+  /** "PIR/PUR, Außenwand 80 mm, Trennwand 80 mm" */
+  function panelText(series) {
+    const c = panelChoice[series];
+    return `${c.core ? `${panels.cores[c.core].name}, ` : ""}Außenwand ${c.outer} mm, Trennwand ${c.inner} mm`;
+  }
   let moduleClipboard = null;
   // Standard sizes in metres; everything else is a Sondermaß.
   const DOOR_WIDTHS = [0.75, 0.8, 0.875, 1.0];
@@ -612,8 +677,125 @@ const status = {
   let wallStart = null;
   let spaceDown = false;
   let pan = null;
-  let storeys = Number(storeysSelect?.value) || 1;
   let view = { x: 0, y: 0, w: worldW, h: worldH };
+
+  // ---- Floors: each has its own modules and elements. items/elements always point at the floor in use.
+  const FLOOR_NAMES = ["Erdgeschoss", "1. Obergeschoss", "2. Obergeschoss"];
+  const FLOOR_SHORT = ["EG", "1. OG", "2. OG"];
+  let floors = [{ items, elements }];
+  let floor = 0;
+  const floorItems = (n) => (n === floor ? items : floors[n].items);
+  const floorElements = (n) => (n === floor ? elements : floors[n].elements);
+  const belowItems = () => (floor > 0 ? floorItems(floor - 1) : []);
+  const keepFloor = () => { floors[floor] = { items, elements }; };
+  function useFloor(n) { floor = n; ({ items, elements } = floors[n]); }
+  /** Runs fn while items/elements point at floor n. */
+  function onFloor(n, fn) {
+    keepFloor(); const back = floor; useFloor(n);
+    try { return fn(); } finally { keepFloor(); useFloor(back); }
+  }
+  const eachFloor = (fn) => floors.map((_, n) => onFloor(n, () => fn(n)));
+  const allItems = () => floors.flatMap((_, n) => floorItems(n));
+  const allElements = () => floors.flatMap((_, n) => floorElements(n));
+  /** Floors with modules; the export leaves empty ones out. */
+  function builtFloors() { const used = floors.map((_, n) => n).filter((n) => floorItems(n).length); return used.length ? used : [0]; }
+  /** Modules are numbered through from the ground floor up. */
+  const moduleOffset = (n) => floors.slice(0, n).reduce((sum, _, k) => sum + floorItems(k).length, 0);
+  const totalAreasAll = () => eachFloor(() => currentTotalAreas()).reduce((sum, a) => ({ gross: sum.gross + a.gross, net: sum.net + a.net }), { gross: 0, net: 0 });
+
+  const POST_TOLERANCE = 0.05;
+  const cornersOf = (b) => [[b.minX, b.minY], [b.maxX, b.minY], [b.minX, b.maxY], [b.maxX, b.maxY]];
+  /** Upper modules that do not stand with all four corners on corner posts of the floor below. */
+  function unsupported(n) {
+    if (n < 1) return [];
+    const posts = floorItems(n - 1).flatMap((i) => cornersOf(containerBounds(i)));
+    return floorItems(n).filter((i) => cornersOf(containerBounds(i)).some(([x, y]) => !posts.some(([px, py]) => Math.hypot(x - px, y - py) <= POST_TOLERANCE)));
+  }
+  function unsupportedNumbers(n) {
+    const loose = new Set(unsupported(n)), offset = moduleOffset(n);
+    return floorItems(n).map((item, k) => (loose.has(item) ? offset + k + 1 : 0)).filter(Boolean);
+  }
+
+  function resetEditing() { clearSelection(); wallStart = null; selectedPart = null; drag = null; activeTool = "select"; updateToolButtons(); }
+  function showFloor(n) { keepFloor(); useFloor(n); render(); }
+  function switchFloor(n) { if (n === floor || !floors[n]) return; resetEditing(); showFloor(n); }
+  /** Stair modules follow their position: ground, intermediate or top floor type. */
+  function fitStairModules() {
+    if (floors.length < 2) return;
+    const top = Math.max(...builtFloors());
+    if (top < 1) return;
+    eachFloor((n) => {
+      const place = n === 0 ? "Erdgeschoss" : n >= top ? "Obergeschoss" : "Zwischengeschoss";
+      for (const item of items) {
+        if (!typeByCode(item.productId, item.size)?.name.startsWith("Treppencontainer ")) continue;
+        const type = typesOf(item.productId).find((t) => t.name === `Treppencontainer ${place}`);
+        if (type && type.code !== item.size) { item.size = type.code; resetBuiltIns(item); }
+      }
+    });
+  }
+  /** New floor on top, empty. */
+  function addFloor() {
+    if (floors.length >= FLOOR_NAMES.length) return;
+    keepFloor();
+    floors.push({ items: [], elements: [] });
+    useFloor(floors.length - 1); resetEditing(); render();
+    toolHint.textContent = `${FLOOR_NAMES[floor]} angelegt.`;
+  }
+  /** Fills the empty floor in use with a copy of the one below. External stairs are not copied. */
+  function copyFloorBelow() {
+    if (floor < 1 || items.length) return;
+    const ids = new Map(), groups = new Map();
+    const copiedItems = floorItems(floor - 1).map((item) => {
+      const id = nextId++; ids.set(item.id, id);
+      if (item.groupId && !groups.has(item.groupId)) {
+        const gid = nextGroupId++, name = groupNames.get(item.groupId);
+        groups.set(item.groupId, gid);
+        groupNames.set(gid, name && name !== `Raumgruppe ${item.groupId}` ? name : `Raumgruppe ${gid}`);
+      }
+      return { ...item, id, groupId: item.groupId ? groups.get(item.groupId) : null };
+    });
+    const copiedElements = floorElements(floor - 1).filter((e) => e.type !== "stair" && (e.containerId == null || ids.has(e.containerId)))
+      .map((e) => ({ ...e, id: nextId++, ...(e.containerId != null ? { containerId: ids.get(e.containerId) } : {}), ...(e.free ? { free: { ...e.free } } : {}) }));
+    items = copiedItems; elements = [...elements, ...copiedElements];
+    keepFloor(); fitStairModules(); resetEditing(); render();
+    toolHint.textContent = `${FLOOR_NAMES[floor]} vom Geschoss darunter übernommen. Räume, Türen und Fenster jetzt einzeln anpassen – Außentüren oben brauchen Treppe oder Laubengang.`;
+  }
+  function removeTopFloor() {
+    if (floors.length < 2) return;
+    keepFloor();
+    const top = floors.at(-1);
+    if ((top.items.length || top.elements.length) && !window.confirm(`${FLOOR_NAMES[floors.length - 1]} mit ${top.items.length} Container(n) entfernen?`)) return;
+    for (const item of top.items) if (item.groupId) groupNames.delete(item.groupId);
+    floors.pop(); useFloor(Math.min(floor, floors.length - 1)); fitStairModules(); resetEditing(); render();
+  }
+  function emptyFloor() {
+    if (!window.confirm(`Alle Container und Bauteile im ${FLOOR_NAMES[floor]} löschen?`)) return;
+    for (const item of items) if (item.groupId) groupNames.delete(item.groupId);
+    items = []; elements = []; resetEditing(); render();
+  }
+  function updateFloorBar() {
+    const many = floors.length > 1;
+    floorTabs.forEach((tab) => {
+      const n = Number(tab.dataset.floor);
+      tab.hidden = n >= floors.length; tab.setAttribute("aria-pressed", String(n === floor));
+      tab.querySelector("[data-count]").textContent = String(floors[n] ? floorItems(n).length : 0);
+    });
+    floorAddBtn.disabled = floors.length >= FLOOR_NAMES.length;
+    floorClearBtn.hidden = !(floor > 0 && (items.length || elements.length));
+    floorCopyBtn.hidden = !(floor > 0 && !items.length && floorItems(floor - 1).length);
+    for (const box of panelBoxes) if (!panels.series[box.dataset.series]) box.hidden = !allItems().some((i) => i.productId === box.dataset.series);
+    floorRemoveBtn.hidden = !many;
+    if (many) floorRemoveBtn.textContent = `${FLOOR_SHORT[floors.length - 1]} entfernen`;
+    showBelowWrap.hidden = floor === 0;
+    totalLabel.textContent = many ? `${FLOOR_NAMES[floor]}:` : totalLabelText;
+    totalAllEl.hidden = !many;
+    if (many) totalAllEl.textContent = `Anlage: ${allItems().length} Container · ${totalAreasAll().net.toFixed(2)} m² innen`;
+    const loose = floors.map((_, n) => ({ n, count: unsupported(n).length })).filter((x) => x.count);
+    const text = loose.length
+      ? `Bitte prüfen: ${loose.map((x) => `${x.count} Container im ${FLOOR_SHORT[x.n]}`).join(", ")} (schraffiert) ${loose.length === 1 && loose[0].count === 1 ? "steht" : "stehen"} nicht deckungsgleich auf den Eckpfosten darunter.`
+      : floor > 0 && !items.length ? "Leeres Geschoss: Container aus der Auswahl hinzufügen (gleiche Maße werden passend aufgesetzt) oder das Geschoss darunter kopieren." : "";
+    floorHint.hidden = !text; floorHint.textContent = text;
+  }
 
   function clamp(value, min, max) { return Math.min(Math.max(value, min), max); }
   function snap(v, step = 0.1) { return Math.round(v / step) * step; }
@@ -972,6 +1154,13 @@ const status = {
       for(const d of alignX) if(Math.abs(d)<=0.08 && (!bestX||Math.abs(d)<bestX.score)) bestX={delta:d,score:Math.abs(d)};
       for(const d of alignY) if(Math.abs(d)<=0.08 && (!bestY||Math.abs(d)<bestY.score)) bestY={delta:d,score:Math.abs(d)};
     }
+    // Upper floors also catch on the edges of the modules below, so corner posts end up on top of each other.
+    for(const under of belowItems()){
+      const O=containerBounds(under);
+      if(overlapAmount(b.minX,b.maxX,O.minX,O.maxX)<=-SNAP_MAGNET || overlapAmount(b.minY,b.maxY,O.minY,O.maxY)<=-SNAP_MAGNET) continue;
+      for(const d of [O.minX-b.minX,O.maxX-b.maxX]) if(Math.abs(d)<=SNAP_MAGNET && (!bestX||Math.abs(d)<bestX.score)) bestX={delta:d,score:Math.abs(d)};
+      for(const d of [O.minY-b.minY,O.maxY-b.maxY]) if(Math.abs(d)<=SNAP_MAGNET && (!bestY||Math.abs(d)<bestY.score)) bestY={delta:d,score:Math.abs(d)};
+    }
     if(bestX) item.x += bestX.delta;
     if(bestY) item.y += bestY.delta;
   }
@@ -1173,7 +1362,12 @@ const status = {
   }
 
   function render() {
-    itemsLayer.innerHTML = ""; elementsLayer.innerHTML = ""; overlayLayer.innerHTML = "";
+    itemsLayer.innerHTML = ""; elementsLayer.innerHTML = ""; overlayLayer.innerHTML = ""; belowLayer.innerHTML = "";
+    if (floor > 0 && showBelow?.checked !== false) {
+      const faint = { fill:"#d5d1c5", stroke:"#5a5a5a", "stroke-width":"0.04", "stroke-dasharray":"0.2 0.12" };
+      for (const under of belowItems()) belowLayer.appendChild(svgEl("rect", { width:under.width, height:under.length, transform:`translate(${under.x} ${under.y}) rotate(${under.rot} ${under.width/2} ${under.length/2})`, ...faint }));
+      for (const e of floorElements(floor - 1)) if (e.type === "stair") belowLayer.appendChild(svgEl("rect", { x:-e.width/2, y:-e.length/2, width:e.width, height:e.length, transform:`translate(${e.x} ${e.y}) rotate(${e.rot||0})`, ...faint }));
+    }
     const totalA=currentTotalAreas();
     totalModulesEl.textContent=String(items.length);
     totalGrossEl.textContent=`${totalA.gross.toFixed(2)} m²`;
@@ -1312,20 +1506,26 @@ const status = {
     }
     // Labels above walls and fixtures.
     for (const [t, item] of labels) { const holder = svgEl("g", { transform:`translate(${item.x} ${item.y}) rotate(${item.rot} ${item.width/2} ${item.length/2})`, "pointer-events":"none", class:"planner-labels" }); holder.appendChild(t); overlayLayer.appendChild(holder); }
+    for (const item of unsupported(floor)) {
+      const q = containerBounds(item);
+      overlayLayer.appendChild(svgEl("rect", { x:q.minX+0.04, y:q.minY+0.04, width:q.maxX-q.minX-0.08, height:q.maxY-q.minY-0.08, fill:"url(#planner-warn)", stroke:"#000000", "stroke-width":"0.08", "stroke-dasharray":"0.12 0.12", class:"planner-warning" }));
+    }
     if (wallStart) overlayLayer.appendChild(svgEl("circle",{cx:wallStart.x,cy:wallStart.y,r:.12,fill:"#000000"}));
     rotateBtn.disabled = !(selectedContainerIds.size===1 || selectedElement()?.type==="stair");
     deleteBtn.disabled = !selected && selectedContainerIds.size===0 && !selectedPart;
     groupBtn.disabled = selectedContainerIds.size<2;
     ungroupBtn.disabled = !selectedContainers().some(i=>i.groupId);
     renderProperties();
+    updateFloorBar();
   }
 
-  function addItemAt(productId, label, sizeCode, worldX, worldY) {
+  function addItemAt(productId, label, sizeCode, worldX, worldY, stackRot) {
     const size = typeByCode(productId, sizeCode); if (!size) return;
     const item={id:nextId++,productId,label,size:sizeCode,width:size.width,length:size.length,
-      x:clamp(worldX-size.width/2,0,worldW-size.width), y:clamp(worldY-size.length/2,0,worldH-size.length),
-      rot:0,outerWallMm:projectOuterWallMm,innerWallMm:projectInnerWallMm,groupId:null};
-    items.push(item); addBuiltIns(item); setSingleContainerSelection(item.id); snapItemToNeighbors(item); activeTool="select"; updateToolButtons(); render();
+      x:stackRot===undefined ? clamp(worldX-size.width/2,0,worldW-size.width) : worldX-size.width/2,
+      y:stackRot===undefined ? clamp(worldY-size.length/2,0,worldH-size.length) : worldY-size.length/2,
+      rot:stackRot ?? 0,...wallsOf(productId),groupId:null};
+    items.push(item); addBuiltIns(item); setSingleContainerSelection(item.id); snapItemToNeighbors(item); keepFloor(); fitStairModules(); activeTool="select"; updateToolButtons(); render();
     return item;
   }
 
@@ -1340,8 +1540,21 @@ const status = {
     }
     return { x: 0.5, y: 1 };
   }
+  /** On an upper floor: the first module below with the same footprint that carries nothing yet. */
+  function stackSpot(w, h) {
+    const taken = items.map(containerBounds), same = (a, b) => Math.abs(a - b) < 0.01;
+    for (const under of belowItems()) {
+      const b = containerBounds(under); if (overlapping(b, taken)) continue;
+      const bw = b.maxX - b.minX, bh = b.maxY - b.minY;
+      const turn = same(bw, w) && same(bh, h) ? 0 : same(bw, h) && same(bh, w) ? 90 : null;
+      if (turn !== null) return { x: (b.minX + b.maxX) / 2, y: (b.minY + b.maxY) / 2, rot: under.rot % 180 === turn ? under.rot : turn };
+    }
+    return null;
+  }
   function addItem(productId, label, sizeCode) {
     const size = typeByCode(productId, sizeCode); if (!size) return;
+    const stacked = stackSpot(size.width, size.length);
+    if (stacked) return addItemAt(productId, label, sizeCode, stacked.x, stacked.y, stacked.rot);
     const spot = freeSpot(size.width, size.length);
     return addItemAt(productId, label, sizeCode, spot.x + size.width / 2, spot.y + size.length / 2);
   }
@@ -1381,7 +1594,7 @@ const status = {
   pickerSize?.addEventListener("change", () => { picked.size = pickerSize.value; updatePicker(); });
   pickerCards.forEach((c) => c.addEventListener("click", () => {
     if (!addItem(c.dataset.series, c.dataset.label, c.dataset.code)) return;
-    fitView(); pickerStatus.textContent = `✓ ${c.dataset.name} hinzugefügt (${items.length} im Plan)`;
+    fitView(); pickerStatus.textContent = `✓ ${c.dataset.name} hinzugefügt (${items.length} ${floors.length > 1 ? `im ${FLOOR_SHORT[floor]}` : "im Plan"})`;
   }));
   showInterior?.addEventListener("change", () => render());
   updatePicker();
@@ -1590,9 +1803,9 @@ const status = {
 
   svg.addEventListener("pointermove",evt=>{
     if(pan){
-      const rect=svg.getBoundingClientRect();
-      const dx=(evt.clientX-pan.clientX)*(view.w/rect.width);
-      const dy=(evt.clientY-pan.clientY)*(view.h/rect.height);
+      const perMetre=svg.getScreenCTM()?.a || 1;
+      const dx=(evt.clientX-pan.clientX)/perMetre;
+      const dy=(evt.clientY-pan.clientY)/perMetre;
       view.x=pan.viewX-dx; view.y=pan.viewY-dy; applyView();
       evt.preventDefault(); return;
     }
@@ -1643,7 +1856,7 @@ const status = {
   function addWall(a, b) {
     if (Math.hypot(b.x - a.x, b.y - a.y) < 0.2) return;
     const item = moduleAt({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
-    const thicknessMm = projectInnerWallMm;
+    const thicknessMm = item ? item.innerWallMm : 100;
     let e;
     if (item) {
       const p = worldToLocalPoint(a.x, a.y, item), q = worldToLocalPoint(b.x, b.y, item);
@@ -1809,29 +2022,83 @@ const status = {
     const gid=nextGroupId++; sel.forEach(i=>i.groupId=gid); groupNames.set(gid,`Raumgruppe ${gid}`); setSingleContainerSelection(sel[0].id); render();
   });
   ungroupBtn?.addEventListener("click",()=>{const gids=new Set(selectedContainers().map(i=>i.groupId).filter(Boolean));items.forEach(i=>{if(gids.has(i.groupId))i.groupId=null;});gids.forEach(g=>groupNames.delete(g));render();});
-  clearBtn?.addEventListener("click",()=>{items=[];elements=[];groupNames.clear();clearSelection();wallStart=null;render();});
+  clearBtn?.addEventListener("click",()=>{
+    if(floors.length>1 && !window.confirm("Alle Geschosse zurücksetzen?")) return;
+    floors=[{items:[],elements:[]}]; useFloor(0); groupNames.clear(); resetEditing(); render();
+  });
+  // Full screen: the browser's own where it exists, otherwise (e.g. iPhone) a page-filling layer.
+  const app = document.getElementById("planner-app"), fullBtn = document.getElementById("planner-fullscreen");
+  const fullLabel = fullBtn.textContent;
+  function setFull(on) {
+    app.classList.toggle("is-full", on);
+    document.documentElement.classList.toggle("planner-locked", on);
+    fullBtn.setAttribute("aria-pressed", String(on));
+    fullBtn.textContent = on ? (document.documentElement.lang === "en" ? "Exit full screen" : "Vollbild beenden") : fullLabel;
+    hideMenus();
+  }
+  fullBtn.addEventListener("click", async () => {
+    const on = !app.classList.contains("is-full");
+    setFull(on);
+    try {
+      if (on) await app.requestFullscreen?.();
+      else if (document.fullscreenElement) await document.exitFullscreen();
+    } catch { /* the page-filling layer stays */ }
+    if (on) svg.scrollIntoView({ block: "center" });
+  });
+  document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && app.classList.contains("is-full")) setFull(false); });
+  document.addEventListener("keydown", (evt) => { if (evt.key === "Escape" && app.classList.contains("is-full") && !document.fullscreenElement && activeTool === "select") setFull(false); });
+  floorTabs.forEach(tab=>tab.addEventListener("click",()=>switchFloor(Number(tab.dataset.floor))));
+  floorAddBtn?.addEventListener("click",addFloor);
+  floorRemoveBtn?.addEventListener("click",removeTopFloor);
+  floorClearBtn?.addEventListener("click",emptyFloor);
+  floorCopyBtn?.addEventListener("click",copyFloorBelow);
+  showBelow?.addEventListener("change",()=>render());
 
   selectedProduct?.addEventListener("change",()=>{
     const c=selectedContainer();if(!c)return;
     const b=baureiheById[selectedProduct.value];if(!b)return;
-    c.productId=b.id;c.label=b.shortLabel||b.label;
+    c.productId=b.id;c.label=b.shortLabel||b.label;Object.assign(c,wallsOf(b.id));
     populateSizeOptions(b.id,null,useOfCode(c.size));
     const sz=typeByCode(b.id,selectedSize.value);
     if(sz){c.size=selectedSize.value;c.width=sz.width;c.length=sz.length;resetBuiltIns(c);snapItemToNeighbors(c);}
     render();
   });
   selectedSize?.addEventListener("change",()=>{const c=selectedContainer();if(!c)return;const sz=typeByCode(selectedProduct.value,selectedSize.value);if(!sz)return;c.size=selectedSize.value;c.width=sz.width;c.length=sz.length;resetBuiltIns(c);snapItemToNeighbors(c);render();});
-  outerWall?.addEventListener("change",()=>{
-    projectOuterWallMm=Number(outerWall.value);
-    for(const item of items) item.outerWallMm=projectOuterWallMm;
+  /** Fills the selects and the figures of one series from the current choice. */
+  function showPanels(box) {
+    const series = box.dataset.series, s = panels.series[series], c = panelChoice[series];
+    if (!s) return;
+    box.querySelector(".planner-core").value = c.core;
+    for (const select of box.querySelectorAll(".planner-thickness")) {
+      const part = select.dataset.part;
+      select.replaceChildren(...s[part][c.core].map((v) => new Option(`${v} mm`, String(v))));
+      select.value = String(c[part]);
+    }
+    const p = panelData(series, "outer");
+    box.querySelector(".planner-panel-info").textContent = `Außenwand: U = ${p.u} W/(m²K) · Brandverhalten ${p.reaction} · ${p.fire === "–" ? "Feuerwiderstand ohne Angabe" : p.fire} · ${p.weight} kg/m²${isSeriesBuild(series) ? " · Serienausführung" : ""}`;
+  }
+  /** Applies a series' wall choice to its modules on every floor, including partitions drawn into them. */
+  function applyPanels(series) {
+    eachFloor(() => {
+      const ids = new Set();
+      for (const item of items) if (item.productId === series) { Object.assign(item, wallsOf(series)); ids.add(item.id); }
+      for (const e of elements) if (e.type === "wall" && !e.builtIn && ids.has(e.containerId)) e.thicknessMm = panelChoice[series].inner;
+    });
     render();
-  });
-  innerWall?.addEventListener("change",()=>{
-    projectInnerWallMm=Number(innerWall.value);
-    for(const item of items) item.innerWallMm=projectInnerWallMm;
-    // Freely drawn partition walls follow the same project partition thickness as well.
-    for(const e of elements) if(e.type==="wall" && !e.builtIn) e.thicknessMm=projectInnerWallMm;
-    render();
+  }
+  panelBoxes.forEach((box) => {
+    const series = box.dataset.series, s = panels.series[series];
+    box.querySelector(".planner-core")?.addEventListener("change", (evt) => {
+      const c = panelChoice[series]; c.core = evt.target.value;
+      // Cores come in different thicknesses: take the same or the next one up.
+      for (const part of ["outer", "inner"]) c[part] = s[part][c.core].find((v) => v >= c[part]) ?? s[part][c.core].at(-1);
+      showPanels(box); applyPanels(series);
+    });
+    box.querySelectorAll(".planner-thickness").forEach((select) => select.addEventListener("change", () => {
+      panelChoice[series][select.dataset.part] = Number(select.value);
+      showPanels(box); applyPanels(series);
+    }));
+    showPanels(box);
   });
   elementWidth?.addEventListener("input", withOpening((e) => resizeOpening(e, { width: round(elementWidth.value) })));
   wallThickness?.addEventListener("change",()=>{const e=selectedElement();if(e&&e.type==="wall"){e.thicknessMm=Number(wallThickness.value);render();}});
@@ -1839,13 +2106,12 @@ const status = {
   doorHinge?.addEventListener("change",()=>{const e=selectedElement();if(e?.type==="door"){e.hinge=doorHinge.value;render();}});
   windowType?.addEventListener("change", withOpening((e) => { const standard = isStandard(e); e.windowType = windowType.value; if (standard) resizeOpening(e, windowSize(e.windowType === "double" ? 1706 : 890)); }));
   windowShutter?.addEventListener("change",()=>{const e=selectedElement();if(e?.type==="window"){e.shutter=windowShutter.value;render();}});
-  storeysSelect?.addEventListener("change",()=>{storeys=Number(storeysSelect.value)||1;});
   groupNameInput?.addEventListener("input",()=>{const c=selectedContainer() || selectedContainers()[0];if(c?.groupId){groupNames.set(c.groupId,groupNameInput.value.trim()||`Raumgruppe ${c.groupId}`);render();}});
   stairWidth?.addEventListener("change",()=>{const e=selectedElement();if(e?.type==="stair"){e.width=Number(stairWidth.value);render();}});
   stairLength?.addEventListener("change",()=>{const e=selectedElement();if(e?.type==="stair"){e.length=Number(stairLength.value);render();}});
 
   function cloneModuleData(source, x, y){
-    const clone={...source,id:nextId++,x,y,groupId:null,outerWallMm:projectOuterWallMm,innerWallMm:projectInnerWallMm};
+    const clone={...source,id:nextId++,x,y,groupId:null,...wallsOf(source.productId)};
     items.push(clone);
     elements.push(...elementCopies(source.id, clone.id));
     return clone;
@@ -1855,7 +2121,8 @@ const status = {
     const source=selectedContainer();
     if(!source || selectedContainerIds.size!==1) return null;
     moduleClipboard={
-      module:{...source,groupId:null,outerWallMm:projectOuterWallMm,innerWallMm:projectInnerWallMm},
+      floor,
+      module:{...source,groupId:null,...wallsOf(source.productId)},
       openings:elements.filter(e=>e.containerId===source.id).map(e=>({...e}))
     };
     pasteModuleBtn.disabled=false;
@@ -1873,13 +2140,17 @@ const status = {
     if(!moduleClipboard) return;
     const src=moduleClipboard.module;
     const sourceBounds=containerBounds(src);
-    const clone={...src,id:nextId++,x:src.x,y:src.y,groupId:null,outerWallMm:projectOuterWallMm,innerWallMm:projectInnerWallMm};
+    const clone={...src,id:nextId++,x:src.x,y:src.y,groupId:null,...wallsOf(src.productId)};
     // Position the real rotated bounding box 15 mm to the right.
     const cloneBounds=containerBounds(clone);
-    clone.x += (sourceBounds.maxX + BUILD_JOINT) - cloneBounds.minX;
+    // On the same floor the copy goes to the right; on another floor it keeps its position (stacked).
+    const sameFloor = moduleClipboard.floor === floor;
+    if (sameFloor) clone.x += (sourceBounds.maxX + BUILD_JOINT) - cloneBounds.minX;
     items.push(clone);
     for(const e of moduleClipboard.openings) elements.push({...e,id:nextId++,containerId:clone.id});
-    moduleClipboard.module={...clone,groupId:null,outerWallMm:projectOuterWallMm,innerWallMm:projectInnerWallMm};
+    if (!sameFloor) moveToFreeSpot(clone);
+    moduleClipboard.floor=floor;
+    moduleClipboard.module={...clone,groupId:null,...wallsOf(clone.productId)};
     setSingleContainerSelection(clone.id);
     render();
   });
@@ -1891,7 +2162,7 @@ const status = {
     let previous=source, last=source;
     for(let n=0;n<count;n++){
       const prevBounds=containerBounds(previous);
-      const clone={...source,id:nextId++,x:source.x,y:source.y,groupId:null,outerWallMm:projectOuterWallMm,innerWallMm:projectInnerWallMm};
+      const clone={...source,id:nextId++,x:source.x,y:source.y,groupId:null,...wallsOf(source.productId)};
       const cloneBounds=containerBounds(clone);
       clone.x += (prevBounds.maxX + BUILD_JOINT) - cloneBounds.minX;
       items.push(clone);
@@ -1949,19 +2220,22 @@ const status = {
   /** Doors and windows of identical size and fittings share one position number, in plan and lists. */
   function openingPositions() {
     const groups = new Map();
-    const moduleNo = new Map(items.map((item, index) => [item.id, index + 1]));
-    for (const e of elements) {
-      if ((e.type !== "door" && e.type !== "window") || !openingPose(e)) continue;
-      const base = { type: e.type, width: mm(e.width), height: mm(e.height ?? DEFAULT_HEIGHT[e.type]), standard: isStandard(e) };
-      const spec = e.type === "door"
-        ? { ...base, place: e.free ? "Innentür" : "Außenwand", opens: e.free ? "-" : e.swing === "outside" ? "nach außen" : "nach innen", hand: doorHand(e) }
-        : { ...base, double: e.windowType === "double", hinge: e.windowType === "double" ? "" : e.hinge || "right", shutter: e.shutter === "roller" };
-      const key = JSON.stringify(spec);
-      if (!groups.has(key)) groups.set(key, { ...spec, members: [], modules: new Map() });
-      const group = groups.get(key), nr = moduleNo.get(e.containerId) ?? 0;
-      group.members.push(e);
-      group.modules.set(nr, (group.modules.get(nr) || 0) + 1);
-    }
+    eachFloor((n) => {
+      const offset = moduleOffset(n), moduleNo = new Map(items.map((item, index) => [item.id, offset + index + 1]));
+      for (const e of elements) {
+        if ((e.type !== "door" && e.type !== "window") || !openingPose(e)) continue;
+        const base = { type: e.type, width: mm(e.width), height: mm(e.height ?? DEFAULT_HEIGHT[e.type]), standard: isStandard(e) };
+        const spec = e.type === "door"
+          ? { ...base, place: e.free ? "Innentür" : "Außenwand", opens: e.free ? "-" : e.swing === "outside" ? "nach außen" : "nach innen", hand: doorHand(e) }
+          : { ...base, double: e.windowType === "double", hinge: e.windowType === "double" ? "" : e.hinge || "right", shutter: e.shutter === "roller" };
+        const key = JSON.stringify(spec);
+        if (!groups.has(key)) groups.set(key, { ...spec, members: [], modules: new Map(), perFloor: FLOOR_NAMES.map(() => 0) });
+        const group = groups.get(key), nr = moduleNo.get(e.containerId) ?? 0;
+        group.members.push(e);
+        group.perFloor[n]++;
+        group.modules.set(nr, (group.modules.get(nr) || 0) + 1);
+      }
+    });
     const numbered = (type, letter, order) => [...groups.values()].filter(g => g.type === type).sort(order).map((g, i) => ({ ...g, no: `${letter}${i + 1}` }));
     return {
       doors: numbered("door", "T", (a, b) => a.place.localeCompare(b.place) || b.width - a.width || b.height - a.height || a.opens.localeCompare(b.opens) || a.hand.localeCompare(b.hand)),
@@ -1969,7 +2243,8 @@ const status = {
     };
   }
   function addSchedules(pdf) {
-    const adj = allAdjacencies(), { doors, windows } = openingPositions(), totals = currentTotalAreas();
+    const { doors, windows } = openingPositions(), used = builtFloors(), multi = used.length > 1;
+    const modules = used.flatMap((n) => onFloor(n, () => { const adj = allAdjacencies(), offset = moduleOffset(n); return items.map((item, k) => ({ n, no: offset + k + 1, item, net: netArea(item, adj) })); }));
     let y = 0;
     const bottom = 297 - 14; // schedules are always A3 landscape
     const page = () => { pdf.addPage("a3", "landscape"); y = 16; };
@@ -1981,8 +2256,10 @@ const status = {
       parts.forEach((p, i) => p.forEach((text, n) => pdf.text(text, xs[i], y + n * 4.2)));
       y += 5.6 + extra;
     };
-    const table = (title, head, xs, body, sum) => {
-      if (y > bottom - 28) page();
+    const table = (title, head, xs, body, sum, after = 0) => {
+      // A table that fits on one sheet is not split; "after" reserves room for what belongs below it.
+      const height = 12 + (body.length + 2) * 6 + after;
+      if (y > bottom - 28 || (y + height > bottom && height < bottom - 16)) page();
       y += 5; pdf.setFontSize(12); pdf.setFont("helvetica", "bold"); pdf.text(title, 15, y); y += 7; pdf.setFontSize(9);
       line(head, xs, true); pdf.setLineWidth(0.3); pdf.line(15, y - 4, 405, y - 4);
       if (!body.length) line(["keine"], [15], false);
@@ -1990,26 +2267,36 @@ const status = {
       if (sum) { y += 0.6; line([sum], [15], true); }
     };
     page();
-    table("Containerliste", ["Nr.", "Typ", "Bezeichnung", "Außenmaß L x B (mm)", "Brutto", "Nutzfläche innen"], [15, 28, 70, 230, 290, 330],
-      items.map((i, n) => [n + 1, i.size, `ICON ${i.label} - ${typeByCode(i.productId, i.size)?.name ?? ""}`, `${mm(i.length)} x ${mm(i.width)}`, `${de(i.width * i.length)} m²`, `${de(netArea(i, adj))} m²`]),
-      `Summe je Geschoss: Brutto ${de(totals.gross)} m² · Nutzfläche innen ca. ${de(totals.net)} m²`);
-    if (storeys > 1) line([`Summe ${storeys} Geschosse: Brutto ${de(totals.gross * storeys)} m² · Nutzfläche innen ca. ${de(totals.net * storeys)} m²`], [15], true);
+    const areaText = (a) => `Brutto ${de(a.gross)} m² · Nutzfläche innen ca. ${de(a.net)} m²`;
+    table("Containerliste", ["Nr.", ...(multi ? ["Geschoss"] : []), "Typ", "Bezeichnung", "Außenmaß L x B (mm)", "Brutto", "Nutzfläche innen"],
+      multi ? [15, 28, 50, 92, 245, 300, 340] : [15, 28, 70, 230, 290, 330],
+      modules.map(({ n, no, item, net }) => [no, ...(multi ? [FLOOR_SHORT[n]] : []), item.size, `ICON ${item.label} - ${typeByCode(item.productId, item.size)?.name ?? ""}`, `${mm(item.length)} x ${mm(item.width)}`, `${de(item.width * item.length)} m²`, `${de(net)} m²`]),
+      multi ? null : `Summe: ${areaText(totalAreasAll())}`);
+    if (multi) {
+      y += 0.6;
+      for (const n of used) line([`${FLOOR_NAMES[n]}: ${floorItems(n).length} Container · ${areaText(onFloor(n, currentTotalAreas))}`], [15], false);
+      line([`Summe Anlage (${used.length} Geschosse, ${modules.length} Container): ${areaText(totalAreasAll())}`], [15], true);
+    }
 
-    const count = (g) => (storeys > 1 ? `${g.members.length} / ${g.members.length * storeys}` : g.members.length);
-    const countHead = storeys > 1 ? "Stück je / ges." : "Stück";
+    y += 1.5;
+    for (const series of usedSeries()) { const p = panelData(series.id, "outer"); line([`Wandpaneele ${series.name}: ${panelText(series.id)}${p ? ` · Außenwand U = ${p.u} W/(m²K), ${p.reaction}` : ""}`], [15], false); }
+
+    const count = (g) => (multi ? `${used.map((n) => g.perFloor[n]).join(" + ")} = ${g.members.length}` : g.members.length);
+    const countHead = multi ? `Stück ${used.map((n) => FLOOR_SHORT[n]).join(" + ")}` : "Stück";
     const inModules = (g) => [...g.modules].sort((a, b) => a[0] - b[0]).map(([nr, n]) => `${nr || "frei"}${n > 1 ? ` (${n}×)` : ""}`).join(", ");
     const size = (g) => `${g.width} x ${g.height}`;
     const kind = (g) => (g.standard ? "Standard" : "Sondermaß");
     const side = (v) => (v === "left" ? "links" : "rechts");
     const sum = (list, word) => {
-      const n = list.reduce((total, g) => total + g.members.length, 0);
-      return list.length ? `Summe: ${n} ${word} je Geschoss${storeys > 1 ? ` · ${n * storeys} in ${storeys} Geschossen` : ""}` : "";
+      const total = (pick) => list.reduce((all, g) => all + pick(g), 0);
+      const each = multi ? ` (${used.map((n) => `${FLOOR_SHORT[n]} ${total((g) => g.perFloor[n])}`).join(" · ")})` : "";
+      return list.length ? `Summe: ${total((g) => g.members.length)} ${word}${each}` : "";
     };
-    table("Türliste", ["Pos.", countHead, "Breite x Höhe (mm)", "Maß", "Lage", "Öffnung", "Anschlag", "in Container Nr. (Anzahl)"], [15, 32, 60, 105, 135, 172, 208, 245],
+    table("Türliste", ["Pos.", countHead, "Breite x Höhe (mm)", "Maß", "Lage", "Öffnung", "Anschlag", "in Container Nr. (Anzahl)"], [15, 30, 67, 107, 137, 172, 208, 245],
       doors.map(g => [g.no, count(g), size(g), kind(g), g.place, g.opens, `DIN ${g.hand}`, inModules(g)]), sum(doors, "Türen"));
-    table("Fensterliste", ["Pos.", countHead, "Breite x Höhe (mm)", "Maß", "Ausführung", "Rollladen", "in Container Nr. (Anzahl)"], [15, 32, 60, 105, 135, 215, 265],
+    table("Fensterliste", ["Pos.", countHead, "Breite x Höhe (mm)", "Maß", "Ausführung", "Rollladen", "in Container Nr. (Anzahl)"], [15, 30, 67, 107, 137, 215, 265],
       windows.map(g => [g.no, count(g), size(g), kind(g), g.double ? "2-flügelig, Dreh-Kipp links + rechts" : `1-flügelig, Dreh-Kipp ${side(g.hinge)}`,
-        g.shutter ? `mit, Gurt ${g.double || g.hinge === "left" ? "rechts" : "links"}` : "ohne", inModules(g)]), sum(windows, "Fenster"));
+        g.shutter ? `mit, Gurt ${g.double || g.hinge === "left" ? "rechts" : "links"}` : "ohne", inModules(g)]), sum(windows, "Fenster"), 24);
     y += 5; pdf.setFontSize(8);
     line(["Türanschlag nach DIN: Blick von der Seite, zu der die Tür aufgeht. Dreh-Kipp-Richtung der Fenster von innen gesehen."], [15], false);
     line(["Standardfenster: weiß, Isolierglas Ug 1,1. Rollladen: PVC grau, Gurtbedienung, mit Hochschiebesicherung."], [15], false);
@@ -2104,12 +2391,15 @@ const status = {
       });
     }
   }
-  /** Largest standard scale at which the drawing with its dimensions fits an A3 sheet. */
+  /** Largest standard scale at which every floor with its dimensions fits an A3 sheet. All floors share scale and frame. */
   function planLayout() {
-    const sides = new Map(dimensionSides().map(x => [x.side, x.rows.length]));
+    const used = builtFloors();
     for (const scale of PLAN_SCALES) {
-      const u = scale / 1000, bounds = contentBounds(u);
-      const margin = (side) => (sides.has(side) ? rowOffset(sides.get(side) - 1, u) + 5 * u : 2 * u);
+      const u = scale / 1000;
+      const plans = used.map((n) => onFloor(n, () => ({ bounds: contentBounds(u), sides: dimensionSides() })));
+      const reach = (pick, key) => pick(...plans.map((p) => p.bounds[key]));
+      const bounds = { minX: reach(Math.min, "minX"), minY: reach(Math.min, "minY"), maxX: reach(Math.max, "maxX"), maxY: reach(Math.max, "maxY") };
+      const margin = (side) => { const rows = Math.max(0, ...plans.map((p) => p.sides.find((x) => x.side === side)?.rows.length ?? 0)); return rows ? rowOffset(rows - 1, u) + 5 * u : 2 * u; };
       const box = { x: bounds.minX - margin("left"), y: bounds.minY - margin("top"), w: bounds.maxX - bounds.minX + margin("left") + margin("right"), h: bounds.maxY - bounds.minY + margin("top") + margin("bottom") };
       const sheet = PLAN_SHEETS.find(p => box.w / u <= p.width && box.h / u <= p.height);
       if (sheet || scale === PLAN_SCALES.at(-1)) return { scale, u, bounds, box, sheet: sheet || PLAN_SHEETS[0] };
@@ -2144,14 +2434,15 @@ const status = {
   }
   const LOGO_MM = 36;
   /** Logo and page number on every page after the cover. Lists and technical pages also carry the faint mark (the plan has it in the drawing). */
-  async function brandPages(pdf) {
+  async function brandPages(pdf, planPages) {
     const logo = await logoBitmap(badge.svg, badge.ratio), faint = await logoBitmap(watermark.svg, watermark.ratio, 0.055, -24);
     const total = pdf.getNumberOfPages();
     for (let page = 2; page <= total; page++) {
       pdf.setPage(page);
       const pw = pdf.internal.pageSize.getWidth(), ph = pdf.internal.pageSize.getHeight();
-      pdf.addImage(logo.data, "PNG", page === 2 ? 10 : pw - 12 - LOGO_MM, 5, LOGO_MM, LOGO_MM * logo.ratio, "icon-logo", "FAST");
-      if (page > 2) pdf.addImage(faint.data, "PNG", (pw - 230) / 2, (ph - 230 * faint.ratio) / 2, 230, 230 * faint.ratio, "icon-watermark", "FAST");
+      const isPlan = page <= 1 + planPages; // plan sheets carry their own title block and watermark
+      pdf.addImage(logo.data, "PNG", isPlan ? 10 : pw - 12 - LOGO_MM, 5, LOGO_MM, LOGO_MM * logo.ratio, "icon-logo", "FAST");
+      if (!isPlan) pdf.addImage(faint.data, "PNG", (pw - 230) / 2, (ph - 230 * faint.ratio) / 2, 230, 230 * faint.ratio, "icon-watermark", "FAST");
       pdf.setFont("helvetica", "normal"); pdf.setFontSize(7.5); pdf.setTextColor(0);
       pdf.text(`Seite ${page} / ${total}`, pw - 10, ph - 5, { align: "right" });
     }
@@ -2170,20 +2461,134 @@ const status = {
     const ctx = canvas.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
     return { data: canvas.toDataURL("image/jpeg", 0.86), width: canvas.width, height: canvas.height };
   }
-  const usedSeries = () => folder.series.map((series) => ({ ...series, count: items.filter((i) => i.productId === series.id).length })).filter((series) => series.count);
+  const usedSeries = () => folder.series.map((series) => ({ ...series, count: allItems().filter((i) => i.productId === series.id).length })).filter((series) => series.count);
+
+  // ---- The wall in the detail section is redrawn with the chosen thickness and core. Figures are picture pixels.
+  const WALL_OUT = 481; // outer face of the panel in both cut-outs
+  const DROP = [ // mineral wool symbol: one loop, across the wall (u) and along it (v), both in wall widths
+    [1, -0.066], [0.96, -0.045, 0.92, -0.04, 0.89, -0.043], [0.86, -0.047, 0.82, -0.06, 0.78, -0.08], [0.34, -0.3], [0.29, -0.322, 0.22, -0.325, 0.16, -0.298], [0.06, -0.24, 0, -0.13, 0, 0],
+    [0, 0.13, 0.06, 0.24, 0.16, 0.298], [0.22, 0.325, 0.29, 0.322, 0.34, 0.3], [0.78, 0.08], [0.82, 0.06, 0.86, 0.047, 0.89, 0.043], [0.92, 0.04, 0.96, 0.045, 1, 0.066]];
+  function wallPen(pdf, top, k) {
+    const X = (v) => 12 + v * k, Y = (v) => top + v * k;
+    const line = (x0, y0, x1, y1, width = 1.5, grey = 17) => { pdf.setDrawColor(grey); pdf.setLineWidth(width * k); pdf.line(X(x0), Y(y0), X(x1), Y(y1)); };
+    const white = (x0, y0, x1, y1) => { if (x1 <= x0) return; pdf.setFillColor(255); pdf.rect(X(x0), Y(y0), (x1 - x0) * k, (y1 - y0) * k, "F"); };
+    const head = (x, y, dx, dy) => { // arrow head with its tip at x/y, pointing along dx/dy
+      const n = Math.hypot(dx, dy), ux = dx / n, uy = dy / n;
+      pdf.setFillColor(17); pdf.triangle(X(x), Y(y), X(x - 17 * ux - 4 * uy), Y(y - 17 * uy + 4 * ux), X(x - 17 * ux + 4 * uy), Y(y - 17 * uy - 4 * ux), "F");
+    };
+    const tag = (x, y, text) => {
+      pdf.setFillColor(255); pdf.setDrawColor(17); pdf.setLineWidth(1.7 * k); pdf.roundedRect(X(x - 34), Y(y - 21), 69 * k, 42 * k, 21 * k, 21 * k, "FD");
+      pdf.setFont("helvetica", "bold"); pdf.setFontSize(6.4); pdf.setTextColor(0); pdf.text(text, X(x), Y(y) + 0.8, { align: "center" });
+    };
+    const core = (kind, x0, y0, x1, y1) => {
+      const w = x1 - x0, h = y1 - y0;
+      if (kind === "rw") {
+        const n = Math.max(1, Math.floor(h / (0.72 * w))), step = h / n;
+        pdf.setDrawColor(17); pdf.setLineWidth(1.5 * k);
+        for (let i = 0; i < n; i++) {
+          const mid = y0 + step * (i + 0.5);
+          const at = (u, v) => [x0 + u * w, mid + v * w];
+          let from = at(...DROP[0]);
+          const start = from;
+          const moves = DROP.slice(1).map((seg) => {
+            const rel = [];
+            for (let j = 0; j < seg.length; j += 2) { const [px, py] = at(seg[j], seg[j + 1]); rel.push((px - from[0]) * k, (py - from[1]) * k); }
+            from = at(seg.at(-2), seg.at(-1));
+            return rel;
+          });
+          pdf.lines(moves, X(start[0]), Y(start[1]), [1, 1], "S");
+        }
+        return;
+      }
+      // rigid foam: open cross hatching, clipped to the panel
+      const gap = 34;
+      for (let c = x0 + y0 + gap; c < x1 + y1; c += gap) { const a = Math.max(x0, c - y1), b = Math.min(x1, c - y0); if (a < b) line(a, c - a, b, c - b, 0.8, 95); }
+      for (let c = x0 - y1 + gap; c < x1 - y0; c += gap) { const a = Math.max(x0, c + y0), b = Math.min(x1, c + y1); if (a < b) line(a, a - c, b, b - c, 0.8, 95); }
+    };
+    return { X, Y, line, white, head, tag, core };
+  }
+  /** Floor/wall junction (lower cut-out): wall panel, its U profiles, floor edge, leaders and dimension. */
+  function drawWallFoot(pdf, pen, drawn, inner, mm, kind) {
+    const { X, Y, line, white, head, tag, core } = pen, right = Math.max(inner, drawn) + 7;
+    const posts = (y0, y1, face = inner) => { for (const [x, width] of [[706, 1.5], [733, 1.5], [742, 3]]) if (x > face + 2) line(x, y0, x, y1, width); };
+    white(WALL_OUT + 2, 385.5, right, 2160.5);
+    // label 14 (sill profile) and label 21 (skirting) move with the inner face
+    const t14 = Math.max(854, inner + 110), t21 = Math.max(745, inner + 70); // 21 stays left of the floor leader at 978
+    white(662, 356, Math.max(892, t14 + 38), 385.5); posts(356, 385.5, 0); // above the sill the posts show at any thickness
+    white(Math.max(right, 662), 385.5, Math.max(892, t14 + 38), 410); posts(385.5, 410);
+    white(right, 1925, Math.max(900, t21 + 37, inner + 56), 2111); posts(1925, 2111); // the label sits at 745 or 862 in the cut-outs
+    if (inner < drawn) { // floor reaches further to the wall
+      const to = drawn + 8;
+      line(inner, 2121.5, to, 2121.5, 2.5); line(inner, 2126, to, 2126, 2); line(inner, 2159, to, 2159, 3);
+      for (let x = inner - 24; x < to; x += 31) { const a = Math.max(x, inner), b = Math.min(x + 28, to); if (a < b) line(a, 2158 - (a - x) * 1.1, b, 2158 - (b - x) * 1.1, 1.4); }
+    }
+    core(kind, WALL_OUT + 3, 393, inner - 3, 2155);
+    line(WALL_OUT, 391, WALL_OUT, 2158, 4); line(inner, 391, inner, 2158, 4);
+    // sill profile (14) and floor U profile (23)
+    line(466, 386.5, inner + 5, 386.5, 2); line(WALL_OUT, 392, inner + 5, 392, 2); for (let x = WALL_OUT + 4; x < inner; x += 9) line(x, 387, x + 4, 391.5, 1);
+    line(inner + 4.5, 386.5, inner + 4.5, 434, 2);
+    line(WALL_OUT - 2, 2157.5, inner + 4, 2157.5, 4.5); line(inner + 3.5, 2122, inner + 3.5, 2159, 4.5); line(WALL_OUT, 2161.5, Math.max(inner, drawn) + 8, 2161.5, 1.5);
+    // skirting (21)
+    line(inner + 7, 1945, inner + 7, 2117, 1.2); line(inner + 7, 2117, inner + 45, 2117, 1.2); line(inner + 45, 2117, inner + 51, 2121, 1.2);
+    line(t21 - 30, 2040, inner + 9, 2095, 1.4); head(inner + 8, 2096, inner + 8 - (t21 - 30), 56); tag(t21, 2029, "21");
+    line(t14 - 34, 388, inner + 7, 388, 1.4); head(inner + 6, 388, -1, 0); tag(t14, 388, "14");
+    // dimension
+    const y = 1230, label = String(mm);
+    line(WALL_OUT, y, inner, y, 1.4); head(WALL_OUT + 1, y, -1, 0); head(inner - 1, y, 1, 0);
+    pdf.setFont("helvetica", "normal"); pdf.setFontSize(9); pdf.setTextColor(0);
+    const wide = pdf.getTextWidth(label) + 0.8, middle = (X(WALL_OUT) + X(inner)) / 2;
+    pdf.setFillColor(255); pdf.rect(middle - wide / 2, Y(y) - 3.3, wide, 2.8, "F"); pdf.text(label, middle, Y(y) - 0.9, { align: "center" });
+  }
+  /** Roof/wall junction (upper cut-out). */
+  function drawWallHead(pdf, pen, drawn, inner, kind) {
+    const { line, white, head, tag, core } = pen, right = Math.max(inner, drawn) + 7;
+    const posts = (y0, y1) => { for (const [x, from, width] of [[707, 623, 1.5], [734, 623, 1.5], [743, 590, 3]]) if (x > inner + 2) line(x, Math.max(y0, from), x, y1, width); };
+    const x13 = Math.min(868, Math.max(765, inner + 32)), t13 = x13 + 62, t15 = Math.max(708, inner + 95);
+    white(WALL_OUT + 2, 590, right, 981);
+    white(right, 591, 878, 835); posts(591, 835); if (inner < 878) line(Math.max(743, inner), 616, 878, 616, 1.5);
+    white(right, 878, Math.max(880, t15 + 38), 975); posts(878, 975);
+    core(kind, WALL_OUT + 3, 595, inner - 3, 978);
+    line(WALL_OUT, 590, WALL_OUT, 983, 4); line(inner, 590, inner, 983, 4);
+    line(WALL_OUT - 1, 592, inner + 3, 592, 4);
+    line(WALL_OUT, 623.5, Math.max(878, right), 623.5, 2.5);
+    // bottom profile (17) with seal (15) and the roof flashing (13)
+    line(WALL_OUT, 981, inner + 6, 981, 2); line(WALL_OUT, 985.5, inner + 6, 985.5, 2); for (let x = WALL_OUT + 4; x < inner; x += 9) line(x, 981.5, x + 4, 985, 1);
+    line(inner + 5, 937, inner + 5, 983, 4);
+    line(inner + 5, 595, inner + 5, 780, 1); line(inner + 5, 595, inner + 90, 595, 1); line(inner + 90, 595, inner + 97, 591, 1);
+    // leaders
+    const t16 = Math.min(578, inner - 14);
+    line(WALL_OUT - 4, 766, t16, 766, 1.4); head(t16 + 1, 766, 1, 0);
+    line(x13, 593, x13, 807, 1.4); line(x13, 807, t13 - 34, 807, 1.4); head(x13, 592, 0, -1); tag(t13, 807, "13");
+    line(t15, 927, t15, 959, 1.4); line(t15, 959, inner + 9, 959, 1.4); head(inner + 8, 959, -1, 0); tag(t15, 906, "15");
+  }
 
   /** A3 landscape: detail section at 1:10 on the left, data and parts list on the right. */
   async function drawTechPage(pdf, series) {
     pdf.addPage("a3", "landscape");
     pdf.setTextColor(0); pdf.setDrawColor(0);
     pdf.setFont("helvetica", "bold"); pdf.setFontSize(15); pdf.text(`Technische Beschreibung · ${series.name}`, 12, 11.5);
-    pdf.setFont("helvetica", "normal"); pdf.setFontSize(9); pdf.text(`Detailschnitt Außenwand und technische Bauteilliste · ${series.count} Container in diesem Entwurf`, 12, 17);
+    const choice = panelChoice[series.id], core = panels.cores[choice.core], outer = panelData(series.id, "outer"), inside = panelData(series.id, "inner");
+    const standard = panels.series[series.id].standard;
+    pdf.setFont("helvetica", "normal"); pdf.setFontSize(9);
+    pdf.text(`Detailschnitt Außenwand: ${choice.outer} mm ${core.name}${isSeriesBuild(series.id) ? " (Serienausführung)" : ` (gewählt; Serie: ${standard.mm} mm ${panels.cores[standard.core].name})`} · ${series.count} Container in diesem Entwurf`, 12, 17);
+    // Data and parts list as built with the chosen wall panels.
+    const wallRows = [
+      { label: `Außenwand · ${choice.outer} mm`, value: `U = ${outer.u} W/(m²K) — Sandwichpaneel mit ${core.material} (Herstellerangabe)` },
+      { label: "Brand / Gewicht", value: `${outer.reaction} · Feuerwiderstand ${outer.fire === "–" ? "ohne Angabe" : outer.fire} · ${outer.weight} kg/m² (Wandpaneel)` },
+      { label: `Trennwand · ${choice.inner} mm`, value: `U = ${inside.u} W/(m²K) — ${core.material}, ${inside.reaction}` },
+    ];
+    const sections = series.sections.map((s) => ({ ...s, rows: s.rows.flatMap((r) => (r.label.startsWith("Außenwand ·") ? wallRows : [r])) }));
+    const wallSpec = `${choice.outer} mm Sandwichpaneel mit ${core.material}, ${outer.reaction}; sichtbare Fuge`;
+    const parts = series.parts.map((p) => (p.pos === "16" ? { ...p, spec: wallSpec } : p));
 
     const { dpi, sheetScale, pageScale } = folder.detail, perPixel = ((25.4 / dpi) * sheetScale) / pageScale;
     let top = 21.5;
     for (const [n, url] of series.drawing.entries()) {
       const picture = await loadPicture(url);
       pdf.addImage(picture.data, "JPEG", 12, top, picture.width * perPixel, picture.height * perPixel, `${series.id}-detail-${n}`, "FAST");
+      const pen = wallPen(pdf, top, perPixel), face = WALL_OUT + (choice.outer * dpi) / 25.4 / sheetScale;
+      if (n === 0) drawWallHead(pdf, pen, series.drawnWallFace, face, choice.core); else drawWallFoot(pdf, pen, series.drawnWallFace, face, choice.outer, choice.core);
+      pdf.setTextColor(0); pdf.setDrawColor(0);
       top += picture.height * perPixel + 1.5;
     }
     // Scale bar: 500 mm of the building.
@@ -2203,7 +2608,7 @@ const status = {
       y += 4.2 + (Math.max(...parts.map((p) => p.length)) - 1) * 3.5;
       pdf.setDrawColor(205); pdf.setLineWidth(0.1); pdf.line(x, y - 3.05, right, y - 3.05);
     };
-    for (const section of series.sections) {
+    for (const section of sections) {
       heading(section.heading);
       for (const entry of section.rows) row([entry.label, entry.value], [x, x + 50], 8.2);
       y += 3.2;
@@ -2211,15 +2616,16 @@ const status = {
     heading("Bauteilliste");
     const columns = [x, x + 10, x + 67];
     row(["Pos.", "Bauteil / Komponente", "Technische Spezifikation"], columns, 7.8, true);
-    for (const part of series.parts) row([part.pos, part.name, part.spec], columns, 7.5);
-    y += 2; pdf.setFont("helvetica", "normal"); pdf.setFontSize(7); pdf.text(pdf.splitTextToSize(series.note, right - x), x, y);
+    for (const part of parts) row([part.pos, part.name, part.spec], columns, 7.5);
+    y += 1.5; pdf.setFont("helvetica", "normal"); pdf.setFontSize(7);
+    pdf.text(pdf.splitTextToSize(`${series.note} Wandwerte laut Paneelhersteller, sie gelten für das Paneel. Der Wandanschluss ist im Detailschnitt schematisch auf die Dicke angepasst.`, right - x), x, y);
     pdf.setDrawColor(0);
   }
 
   /** Cover page with key figures, contents and contact. */
-  async function drawCover(pdf, built, contents) {
+  async function drawCover(pdf, contents) {
     pdf.setPage(1);
-    const logo = await logoBitmap(badge.svg, badge.ratio), used = usedSeries(), areas = currentTotalAreas(), { doors, windows } = openingPositions();
+    const logo = await logoBitmap(badge.svg, badge.ratio), used = usedSeries(), areas = totalAreasAll(), { doors, windows } = openingPositions();
     const left = 20, edge = 195, today = new Date().toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
     const text = (value, x, y, size = 10, bold = false, grey = 0, options) => { pdf.setFont("helvetica", bold ? "bold" : "normal"); pdf.setFontSize(size); pdf.setTextColor(grey); pdf.text(value, x, y, options); };
     const rule = (y, from = left, to = edge, weight = 0.1, grey = 190) => { pdf.setDrawColor(grey); pdf.setLineWidth(weight); pdf.line(from, y, to, y); };
@@ -2231,16 +2637,17 @@ const status = {
     const name = String(form ? new FormData(form).get("name") || "" : "").trim();
     text(`${name ? `Erstellt für: ${name} · ` : ""}Stand ${today}`, left, 93, 10, false, 80);
 
-    const boxes = items.map(containerBounds);
+    const boxes = allItems().map(containerBounds), levels = builtFloors(), multi = levels.length > 1;
     const span = (a, b) => (boxes.length ? Math.max(...boxes.map((q) => q[b])) - Math.min(...boxes.map((q) => q[a])) : 0);
-    const per = storeys > 1 ? " je Geschoss" : "", count = (list) => list.reduce((n, g) => n + g.members.length, 0) * storeys;
+    const count = (list) => list.reduce((n, g) => n + g.members.length, 0);
     const facts = [
-      ["Container", `${items.length * storeys} Stück${storeys > 1 ? ` (${items.length} je Geschoss)` : ""}`],
-      ["Baureihen", used.map((u) => `${u.count} × ${u.name}${per}`).join(", ") || "–"],
-      ["Geschosse", String(storeys)],
+      ["Container", `${boxes.length} Stück${multi ? ` (${levels.map((n) => `${FLOOR_SHORT[n]} ${floorItems(n).length}`).join(" · ")})` : ""}`],
+      ["Baureihen", used.map((u) => `${u.count} × ${u.name}`).join(", ") || "–"],
+      ["Geschosse", String(levels.length)],
+      ["Wandpaneele", used.map((u) => `${u.name}: ${panelText(u.id)}`).join("\n") || "–"],
       ["Grundmaß der Anlage", `${mm(span("minX", "maxX"))} × ${mm(span("minY", "maxY"))} mm`],
-      ["Bruttofläche gesamt", `${de(areas.gross * storeys)} m²`],
-      ["Nutzfläche innen gesamt", `ca. ${de(areas.net * storeys)} m²`],
+      ["Bruttofläche gesamt", `${de(areas.gross)} m²`],
+      ["Nutzfläche innen gesamt", `ca. ${de(areas.net)} m²`],
       ["Türen / Fenster gesamt", `${count(doors)} / ${count(windows)}`],
     ];
     let y = 110;
@@ -2273,25 +2680,39 @@ const status = {
     pdf.setTextColor(0); pdf.setDrawColor(0);
   }
 
+  /** One export drawing per built floor, in the same scale and frame so the floors lie on top of each other. */
+  function floorSheets() {
+    const layout = planLayout(), back = floor;
+    try { return builtFloors().map((n) => { showFloor(n); return { floor: n, built: buildExportSvg(layout) }; }); }
+    finally { showFloor(back); }
+  }
+
   async function exportProjectFolder() {
-    const built = buildExportSvg(), plan = await readBlob(await svgToPngBlob(built));
+    const sheets = floorSheets();
+    for (const sheet of sheets) sheet.image = await readBlob(await svgToPngBlob(sheet.built));
     const { jsPDF } = await loadJsPdf();
     const pdf = new jsPDF({ orientation: "landscape", unit: "mm", format: "a3", compress: true }); // cover, filled in last
-    pdf.addPage("a3", built.sheet.orientation);
-    drawPlanSheet(pdf, built, plan);
-    const contents = [{ title: `Grundriss mit Maßen (Maßstab 1:${built.scale})`, page: 2 }, { title: "Containerliste, Türliste und Fensterliste", page: pdf.getNumberOfPages() + 1 }];
+    const contents = [];
+    for (const { floor: n, built, image } of sheets) {
+      pdf.addPage("a3", built.sheet.orientation);
+      drawPlanSheet(pdf, built, image, n);
+      contents.push({ title: `Grundriss${sheets.length > 1 ? ` ${FLOOR_NAMES[n]}` : ""} mit Maßen (Maßstab 1:${built.scale})`, page: pdf.getNumberOfPages() });
+    }
+    contents.push({ title: "Containerliste, Türliste und Fensterliste", page: pdf.getNumberOfPages() + 1 });
     addSchedules(pdf);
     for (const series of usedSeries().filter((u) => u.drawing)) {
       await drawTechPage(pdf, series);
       contents.push({ title: `Technische Beschreibung ${series.name} (Detailschnitt 1:${folder.detail.pageScale})`, page: pdf.getNumberOfPages() });
     }
-    await drawCover(pdf, built, contents);
-    await brandPages(pdf);
+    await drawCover(pdf, contents);
+    await brandPages(pdf, sheets.length);
     pdf.save("ICON-Projektmappe.pdf");
   }
 
-  function buildExportSvg(){
+  /** The floor in use as a dimensioned drawing. */
+  function buildExportSvg(layout=planLayout()){
     const clone=svg.cloneNode(true);
+    clone.querySelector("#planner-below")?.remove();
     const ov=clone.querySelector("#planner-overlay"); if(ov)[...ov.children].forEach(n=>n.remove());
     clone.querySelectorAll(".planner-selection").forEach(n=>n.remove());
     const grid=clone.querySelector("#planner-grid-bg"); if(grid)grid.remove();
@@ -2299,7 +2720,7 @@ const status = {
     clone.querySelectorAll('[fill="#000000"]').forEach(n=>n.setAttribute("fill","#111111"));
     clone.querySelectorAll('[stroke="#000000"]').forEach(n=>n.setAttribute("stroke","#111111"));
 
-    const layout=planLayout(), {u,box}=layout;
+    const {u,box}=layout;
     clone.setAttribute("viewBox",`${box.x} ${box.y} ${box.w} ${box.h}`);
     const sheet=document.createElementNS(NS,"g"); sheet.setAttribute("id","export-dimensions"); clone.appendChild(sheet);
     const write=(x,y,text,size,fill,weight)=>{const t=svgEl("text",{x,y,"text-anchor":"middle","dominant-baseline":"central","font-size":size,"font-weight":weight,fill});t.textContent=text;sheet.appendChild(t);return t;};
@@ -2309,18 +2730,18 @@ const status = {
     clone.querySelectorAll(".planner-group-area").forEach(n=>n.setAttribute("font-size","0.16"));
 
     // Module number (as in the container list), type code and usable area.
-    const adj=allAdjacencies();
+    const adj=allAdjacencies(), offset=moduleOffset(floor);
     items.forEach((item,index)=>{
       const at=labelAnchor(item), p=rotateLocalPoint(at.x,at.y,item), size=Math.min(0.18,3*u), badge=1.55*size;
       sheet.appendChild(svgEl("rect",{x:p.x-badge/2,y:p.y-2.1*size,width:badge,height:badge,fill:"#111111"}));
-      write(p.x,p.y-2.1*size+badge/2,String(index+1),size*1.05,"#ffffff","700");
+      write(p.x,p.y-2.1*size+badge/2,String(offset+index+1),size*1.05,"#ffffff","700");
       halo(write(p.x,p.y+0.1*size,item.size,size,"#111111","600"));
       halo(write(p.x,p.y+1.35*size,`${de(netArea(item,adj),1)} m² nutzbar`,size*0.85,"#444444","400"));
     });
 
     // Position tags: doors in circles, windows in boxes; identical ones carry the same number.
     const {doors,windows}=openingPositions();
-    for (const group of [...doors,...windows]) for (const e of group.members) {
+    for (const group of [...doors,...windows]) for (const e of group.members.filter((m) => elements.includes(m))) {
       const p=tagPoint(e,openingPose(e),u), style={fill:"#ffffff",stroke:"#111111","stroke-width":0.22*u};
       sheet.appendChild(group.type==="door" ? svgEl("circle",{cx:p.x,cy:p.y,r:3.1*u,...style}) : svgEl("rect",{x:p.x-3.7*u,y:p.y-2.2*u,width:7.4*u,height:4.4*u,...style}));
       write(p.x,p.y,group.no,(group.no.length>2?2.4:2.8)*u,"#111111","700");
@@ -2334,16 +2755,17 @@ const status = {
   function svgToPngBlob(built){return new Promise((resolve,reject)=>{const source=built.clone,vb=built.box,scale=PLAN_PX_PER_MM/built.u;source.setAttribute("width",String(vb.w*scale));source.setAttribute("height",String(vb.h*scale));const data=new XMLSerializer().serializeToString(source);const img=new Image();img.onload=()=>{const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(vb.w*scale));canvas.height=Math.max(1,Math.round(vb.h*scale));const ctx=canvas.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);canvas.toBlob(b=>b?resolve(b):reject(new Error("toBlob failed")),"image/png",.95);};img.onerror=reject;img.src="data:image/svg+xml;base64,"+btoa(unescape(encodeURIComponent(data)));});}
 
   /** Title block, legend and the plan image on the first sheet. */
-  function drawPlanSheet(pdf, built, image) {
-    const pw = pdf.internal.pageSize.getWidth(), ph = pdf.internal.pageSize.getHeight(), areas = currentTotalAreas();
+  function drawPlanSheet(pdf, built, image, n) {
+    const pw = pdf.internal.pageSize.getWidth(), ph = pdf.internal.pageSize.getHeight(), areas = onFloor(n, currentTotalAreas);
+    const levels = builtFloors().length, multi = levels > 1, count = floorItems(n).length, loose = unsupportedNumbers(n);
     const fits = built.box.w / built.u <= built.sheet.width && built.box.h / built.u <= built.sheet.height;
     const shrink = fits ? 1 : Math.min(built.sheet.width / (built.box.w / built.u), built.sheet.height / (built.box.h / built.u));
     const w = (built.box.w / built.u) * shrink, h = (built.box.h / built.u) * shrink;
     pdf.addImage(image, "PNG", (pw - w) / 2, 31 + (built.sheet.height - h) / 2, w, h, undefined, "FAST");
-    pdf.setFont("helvetica", "bold"); pdf.setFontSize(15); pdf.setTextColor(0); pdf.text("Grundriss / Floor plan", 10 + LOGO_MM + 5, 11.5);
+    pdf.setFont("helvetica", "bold"); pdf.setFontSize(15); pdf.setTextColor(0); pdf.text(multi ? `Grundriss ${FLOOR_NAMES[n]}` : "Grundriss / Floor plan", 10 + LOGO_MM + 5, 11.5);
     pdf.setFontSize(10); pdf.text(fits ? `Maßstab 1:${built.scale} (A3)` : "ohne Maßstab", pw - 10, 12, { align: "right" });
     pdf.setFont("helvetica", "normal"); pdf.setFontSize(9);
-    pdf.text(`Nutzfläche innen ca. ${de(areas.net)} m² · Bruttofläche ${de(areas.gross)} m² (je Geschoss) · ${storeys} Geschoss${storeys === 1 ? "" : "e"} · ${items.length} Container`, 10, 18);
+    pdf.text(`Nutzfläche innen ca. ${de(areas.net)} m² · Bruttofläche ${de(areas.gross)} m² · ${count} Container${multi ? ` in diesem Geschoss · Anlage: ${levels} Geschosse, ${allItems().length} Container` : " · 1 Geschoss"}`, 10, 18);
     pdf.text(`Maße in mm · Stand ${new Date().toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" })}`, pw - 10, 18, { align: "right" });
     // Legend
     pdf.setFontSize(8); pdf.setDrawColor(0); pdf.setLineWidth(0.25);
@@ -2355,7 +2777,9 @@ const status = {
     entry(6.6, (at) => { pdf.rect(at, 22.1, 6.6, 4, "S"); inSymbol("F1", at + 3.3); }, "Fenster");
     pdf.text("Gleiche Nummer = gleiche Maße und Beschläge (siehe Listen)", x, 25);
     pdf.setFontSize(7.5);
-    pdf.text(`Maßketten: Container-Außenmaße; Gesamtmaße inkl. 15 mm Montagefugen. Paneele: Außenwand ${projectOuterWallMm} mm · Trennwand ${projectInnerWallMm} mm.${fits ? " Maßstab gilt beim Druck in 100 %." : ""}`, 10, ph - 5);
+    pdf.text(`Maßketten: Container-Außenmaße; Gesamtmaße inkl. 15 mm Montagefugen.${fits ? " Maßstab gilt beim Druck in 100 %." : ""}`, 10, ph - 5);
+    pdf.text(`Wandpaneele – ${usedSeries().map((s) => `${s.name}: ${panelText(s.id)}`).join(" · ")}`, 10, ph - 9);
+    if (loose.length) { pdf.setFont("helvetica", "bold"); pdf.text(`Bitte prüfen: Container Nr. ${loose.join(", ")} nicht deckungsgleich auf den Eckpfosten des Geschosses darunter.`, 10, ph - 13); pdf.setFont("helvetica", "normal"); }
   }
   function loadJsPdf(){return new Promise((resolve,reject)=>{if(window.jspdf){resolve(window.jspdf);return;}const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js";s.onload=()=>resolve(window.jspdf);s.onerror=reject;document.head.appendChild(s);});}
   exportBtn?.addEventListener("click", async () => {
@@ -2365,7 +2789,26 @@ const status = {
     finally { exportBtn.disabled = false; }
   });
 
-  function summaryText(){if(items.length===0&&elements.length===0)return"";const counts=new Map();for(const item of items){const key=`${item.label} ${item.size}`;counts.set(key,(counts.get(key)||0)+1);}const lines=[...counts.entries()].map(([k,c])=>{const i=items.find(x=>`${x.label} ${x.size}`===k);const t=typeByCode(i.productId,i.size);return `${c}× ICON ${i.label} – ${t?.name??""} (${i.size}, ${i.width} × ${i.length} m)`;});const walls=elements.filter(e=>e.type==="wall").length,doors=elements.filter(e=>e.type==="door").length,windows=elements.filter(e=>e.type==="window").length,stairs=elements.filter(e=>e.type==="stair").length;const a=totalAreas();const groups=[...new Set(items.map(i=>i.groupId).filter(Boolean))].map(g=>`${groupRoomName(g)}: ${groupNetArea(g).toFixed(2)} m² netto`);return `Geschosse: ${storeys}\nPaneele gesamte Anlage: Außenwand ${projectOuterWallMm} mm | Trennwand je Container ${projectInnerWallMm} mm\nContainer im Entwurf:\n`+lines.join("\n")+(groups.length?`\nGruppenräume:\n${groups.join("\n")}`:"")+`\nFlächen: ${a.gross.toFixed(2)} m² brutto / ca. ${a.net.toFixed(2)} m² netto innen\nBauteile: ${walls} Trennwände, ${doors} Türen, ${windows} Fenster, ${stairs} Außentreppen`+(items.some(i=>i.parts)?`\nHinweis: Der Grundriss wurde bei ${items.filter(i=>i.parts).length} Container(n) angepasst (siehe Skizze).`:"");}
-  form?.addEventListener("submit",async event=>{event.preventDefault();if(!statusEl)return;if(items.length===0){statusEl.classList.remove("hidden","text-steel");statusEl.classList.add("text-signal");statusEl.textContent=emptyMsg;return;}if(form.action.includes("YOUR_FORM_ID")){const d=new FormData(form);const body=`Name: ${d.get("name")}\nE-Mail: ${d.get("email")}\n\n${d.get("message")||""}\n\n${summaryText()}`.slice(0,1600);window.location.href=`mailto:info@icon.gmbh?subject=${encodeURIComponent(String(d.get("_subject")))}&body=${encodeURIComponent(body)}`;statusEl.classList.remove("hidden","text-signal");statusEl.textContent="Ihr E-Mail-Programm wird geöffnet. Bitte speichern Sie die Skizze mit „PDF mit Maßen“, hängen Sie sie an und senden Sie die E-Mail ab. Öffnet sich nichts, schreiben Sie an info@icon.gmbh.";return;}statusEl.classList.remove("hidden","text-signal");statusEl.classList.add("text-steel");statusEl.textContent=sending;try{const blob=await svgToPngBlob(buildExportSvg());const formData=new FormData(form);formData.append("grundriss-zusammenfassung",summaryText());formData.append("grundriss-skizze",new File([blob],"grundriss-entwurf.png",{type:"image/png"}));const response=await fetch(form.action,{method:"POST",body:formData,headers:{Accept:"application/json"}});if(response.ok){statusEl.textContent=success;form.reset();}else{statusEl.classList.add("text-signal");statusEl.textContent=error;}}catch{statusEl.classList.add("text-signal");statusEl.textContent=error;}});
+  function summaryText() {
+    const all = allItems(), parts = allElements();
+    if (!all.length && !parts.length) return "";
+    const levels = builtFloors(), multi = levels.length > 1;
+    const moduleLines = (list) => {
+      const counts = new Map();
+      for (const item of list) { const key = `${item.productId} ${item.size}`; counts.set(key, { item, n: (counts.get(key)?.n || 0) + 1 }); }
+      return [...counts.values()].map(({ item, n }) => `${n}× ICON ${item.label} – ${typeByCode(item.productId, item.size)?.name ?? ""} (${item.size}, ${item.width} × ${item.length} m)`);
+    };
+    const modules = levels.map((n) => `${multi ? `${FLOOR_NAMES[n]}:` : "Container im Entwurf:"}\n${moduleLines(floorItems(n)).join("\n")}`).join("\n");
+    const groups = levels.flatMap((n) => onFloor(n, () => [...new Set(items.map((i) => i.groupId).filter(Boolean))].map((g) => `${multi ? `${FLOOR_SHORT[n]} · ` : ""}${groupRoomName(g)}: ${groupNetArea(g).toFixed(2)} m² netto`)));
+    const number = (type) => parts.filter((e) => e.type === type).length;
+    const areas = totalAreasAll(), adapted = all.filter((i) => i.parts).length;
+    const loose = levels.flatMap((n) => unsupportedNumbers(n));
+    return `Geschosse: ${levels.length}\n${usedSeries().map((s) => `Wandpaneele ${s.name}: ${panelText(s.id)}`).join("\n")}\n${modules}`
+      + (groups.length ? `\nGruppenräume:\n${groups.join("\n")}` : "")
+      + `\nFlächen gesamt: ${areas.gross.toFixed(2)} m² brutto / ca. ${areas.net.toFixed(2)} m² netto innen\nBauteile: ${number("wall")} Trennwände, ${number("door")} Türen, ${number("window")} Fenster, ${number("stair")} Außentreppen`
+      + (loose.length ? `\nHinweis: ${loose.length} Container stehen nicht deckungsgleich auf dem Geschoss darunter (bitte statisch prüfen).` : "")
+      + (adapted ? `\nHinweis: Der Grundriss wurde bei ${adapted} Container(n) angepasst (siehe Skizze).` : "");
+  }
+  form?.addEventListener("submit",async event=>{event.preventDefault();if(!statusEl)return;if(allItems().length===0){statusEl.classList.remove("hidden","text-steel");statusEl.classList.add("text-signal");statusEl.textContent=emptyMsg;return;}if(form.action.includes("YOUR_FORM_ID")){const d=new FormData(form);const body=`Name: ${d.get("name")}\nE-Mail: ${d.get("email")}\n\n${d.get("message")||""}\n\n${summaryText()}`.slice(0,1600);window.location.href=`mailto:info@icon.gmbh?subject=${encodeURIComponent(String(d.get("_subject")))}&body=${encodeURIComponent(body)}`;statusEl.classList.remove("hidden","text-signal");statusEl.textContent="Ihr E-Mail-Programm wird geöffnet. Bitte speichern Sie den Entwurf mit „PDF-Projektmappe“, hängen Sie sie an und senden Sie die E-Mail ab. Öffnet sich nichts, schreiben Sie an info@icon.gmbh.";return;}statusEl.classList.remove("hidden","text-signal");statusEl.classList.add("text-steel");statusEl.textContent=sending;try{const sheets=floorSheets();const formData=new FormData(form);formData.append("grundriss-zusammenfassung",summaryText());for(const [i,sheet] of sheets.entries()){const tag=sheets.length>1?`-${["eg","1og","2og"][sheet.floor]}`:"";formData.append(`grundriss-skizze${i?tag:""}`,new File([await svgToPngBlob(sheet.built)],`grundriss-entwurf${tag}.png`,{type:"image/png"}));}const response=await fetch(form.action,{method:"POST",body:formData,headers:{Accept:"application/json"}});if(response.ok){statusEl.textContent=success;form.reset();}else{statusEl.classList.add("text-signal");statusEl.textContent=error;}}catch{statusEl.classList.add("text-signal");statusEl.textContent=error;}});
   applyView(); render();
 </script>

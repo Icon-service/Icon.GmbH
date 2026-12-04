@@ -176,3 +176,18 @@
     background-color: var(--color-mist);
   }
 }
+
+/* Floor planner in full screen */
+#planner-app.is-full {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 1rem;
+}
+#planner-app.is-full #planner-picker { margin-bottom: 1rem; padding: 0.75rem 1rem; }
+#planner-app.is-full .picker-card { width: 8rem; }
+#planner-app.is-full .picker-card > span:first-child { height: 4.5rem; }
+#planner-app.is-full #planner-svg { aspect-ratio: auto !important; /* beats the inline style */ height: max(26rem, calc(100vh - 15rem)); }
+html.planner-locked { overflow: hidden; }

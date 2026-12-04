@@ -6,6 +6,7 @@ import BlockRenderer from "../../components/BlockRenderer.astro";
 import PlaceholderFrame from "../../components/PlaceholderFrame.astro";
 import TechSpecSheet from "../../components/TechSpecSheet.astro";
 import { sortiment } from "../../data/sortiment";
+import { SERIES_WALLS } from "../../data/wallPanels";
 import { useTranslations, localizedPath } from "../../i18n/utils";
 import { getImage } from "../../lib/images";
 import { floorplanSvg } from "../../lib/floorplan";
@@ -136,7 +137,7 @@ const specRows = [
           </figure>
         )}
         <div class="mt-6">
-          <TechSpecSheet spec={product.technicalDescription} />
+          <TechSpecSheet spec={product.technicalDescription} walls={SERIES_WALLS[product.id]} />
         </div>
       </div>
     )}
