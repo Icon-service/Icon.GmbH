@@ -1,6 +1,10 @@
 ---
 import { PLANNER_BAUREIHEN } from "../data/plannerCatalog";
 import { floorplanPreview, planModel, PLAN_SCALE } from "../lib/floorplan";
+import { markSvg, badgeSvg, MARK_RATIO, BADGE_RATIO } from "../lib/logo.mjs";
+import { PROJECT_FOLDER, COVER_FILES } from "../data/projectFolder";
+import { getImage as optimizeImage } from "astro:assets";
+import { getImage as sourceImage } from "../lib/images";
 import { useTranslations, type Lang } from "../i18n/utils";
 
 type Props = { lang: Lang };
@@ -10,6 +14,11 @@ const t = useTranslations(lang);
 // Same placeholder pattern as ContactForm.astro — replace before launch.
 const FORMSPREE_ID = "YOUR_FORM_ID";
 const action = `https://formspree.io/f/${FORMSPREE_ID}`;
+
+const folder = {
+  ...PROJECT_FOLDER,
+  series: await Promise.all(PROJECT_FOLDER.series.map(async (s) => ({ ...s, cover: (await optimizeImage({ src: sourceImage(COVER_FILES[s.id]), width: 1600, format: "jpg", quality: 86 })).src }))),
+};
 
 const WORLD_W = 24;
 const WORLD_H = 16;
@@ -287,7 +296,7 @@ const status = {
         <button type="button" id="planner-zoom-out" class="btn-outline px-3 py-1.5 text-sm text-ink" aria-label="Zoom out">−</button>
         <button type="button" id="planner-zoom-reset" class="btn-outline px-3 py-1.5 text-sm text-ink">100%</button>
         <button type="button" id="planner-zoom-in" class="btn-outline px-3 py-1.5 text-sm text-ink" aria-label="Zoom in">+</button>
-        <button type="button" id="planner-export" class="btn-outline px-3 py-1.5 text-sm text-ink">{lang === "de" ? "PDF mit Maßen" : "PDF with dimensions"}</button>
+        <button type="button" id="planner-export" class="btn-outline px-3 py-1.5 text-sm text-ink">{lang === "de" ? "PDF-Projektmappe" : "PDF project folder"}</button>
       </div>
     </div>
 
@@ -486,6 +495,9 @@ const status = {
     interiors,
     builtIns,
     planScale: PLAN_SCALE,
+    watermark: { svg: markSvg("#111111", 1312), ratio: MARK_RATIO },
+    badge: { svg: badgeSvg(1500), ratio: BADGE_RATIO },
+    folder,
     worldW: WORLD_W,
     worldH: WORLD_H,
     sending: status.sending,
@@ -2104,6 +2116,180 @@ const status = {
     }
   }
 
+  /** One faint ICON mark across the middle of the drawing. */
+  function planWatermark(box) {
+    const width = Math.min(box.w * 0.62, (box.h * 0.8) / 0.62), height = width * watermark.ratio;
+    const mark = document.importNode(new DOMParser().parseFromString(watermark.svg, "image/svg+xml").documentElement, true);
+    for (const [name, value] of Object.entries({ x: box.x + (box.w - width) / 2, y: box.y + (box.h - height) / 2, width, height })) mark.setAttribute(name, value);
+    const layer = svgEl("g", { opacity: 0.07, transform: `rotate(-24 ${box.x + box.w / 2} ${box.y + box.h / 2})` });
+    layer.appendChild(mark);
+    return layer;
+  }
+  /** Logo as a bitmap for jsPDF, optionally faded and turned. */
+  function logoBitmap(source, ratio, alpha = 1, degrees = 0) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        const w = 1500, h = w * ratio, angle = (degrees * Math.PI) / 180, cos = Math.abs(Math.cos(angle)), sin = Math.abs(Math.sin(angle));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.ceil(w * cos + h * sin); canvas.height = Math.ceil(w * sin + h * cos);
+        const ctx = canvas.getContext("2d");
+        ctx.globalAlpha = alpha; ctx.translate(canvas.width / 2, canvas.height / 2); ctx.rotate(angle);
+        ctx.drawImage(img, -w / 2, -h / 2, w, h);
+        resolve({ data: canvas.toDataURL("image/png"), ratio: canvas.height / canvas.width });
+      };
+      img.onerror = reject;
+      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(source);
+    });
+  }
+  const LOGO_MM = 36;
+  /** Logo and page number on every page after the cover. Lists and technical pages also carry the faint mark (the plan has it in the drawing). */
+  async function brandPages(pdf) {
+    const logo = await logoBitmap(badge.svg, badge.ratio), faint = await logoBitmap(watermark.svg, watermark.ratio, 0.055, -24);
+    const total = pdf.getNumberOfPages();
+    for (let page = 2; page <= total; page++) {
+      pdf.setPage(page);
+      const pw = pdf.internal.pageSize.getWidth(), ph = pdf.internal.pageSize.getHeight();
+      pdf.addImage(logo.data, "PNG", page === 2 ? 10 : pw - 12 - LOGO_MM, 5, LOGO_MM, LOGO_MM * logo.ratio, "icon-logo", "FAST");
+      if (page > 2) pdf.addImage(faint.data, "PNG", (pw - 230) / 2, (ph - 230 * faint.ratio) / 2, 230, 230 * faint.ratio, "icon-watermark", "FAST");
+      pdf.setFont("helvetica", "normal"); pdf.setFontSize(7.5); pdf.setTextColor(0);
+      pdf.text(`Seite ${page} / ${total}`, pw - 10, ph - 5, { align: "right" });
+    }
+  }
+
+  // ---- Project folder: cover and technical pages.
+  const readBlob = (blob) => new Promise((resolve, reject) => { const fr = new FileReader(); fr.onload = () => resolve(fr.result); fr.onerror = reject; fr.readAsDataURL(blob); });
+  /** A picture as JPEG data with its pixel size; scaled down to maxWidth if given. */
+  async function loadPicture(url, maxWidth) {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`Bild nicht geladen: ${url}`);
+    const blob = await response.blob(), bitmap = await createImageBitmap(blob);
+    if (!maxWidth || bitmap.width <= maxWidth) return { data: await readBlob(blob), width: bitmap.width, height: bitmap.height };
+    const canvas = document.createElement("canvas");
+    canvas.width = maxWidth; canvas.height = Math.round((bitmap.height * maxWidth) / bitmap.width);
+    const ctx = canvas.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    return { data: canvas.toDataURL("image/jpeg", 0.86), width: canvas.width, height: canvas.height };
+  }
+  const usedSeries = () => folder.series.map((series) => ({ ...series, count: items.filter((i) => i.productId === series.id).length })).filter((series) => series.count);
+
+  /** A3 landscape: detail section at 1:10 on the left, data and parts list on the right. */
+  async function drawTechPage(pdf, series) {
+    pdf.addPage("a3", "landscape");
+    pdf.setTextColor(0); pdf.setDrawColor(0);
+    pdf.setFont("helvetica", "bold"); pdf.setFontSize(15); pdf.text(`Technische Beschreibung · ${series.name}`, 12, 11.5);
+    pdf.setFont("helvetica", "normal"); pdf.setFontSize(9); pdf.text(`Detailschnitt Außenwand und technische Bauteilliste · ${series.count} Container in diesem Entwurf`, 12, 17);
+
+    const { dpi, sheetScale, pageScale } = folder.detail, perPixel = ((25.4 / dpi) * sheetScale) / pageScale;
+    let top = 21.5;
+    for (const [n, url] of series.drawing.entries()) {
+      const picture = await loadPicture(url);
+      pdf.addImage(picture.data, "JPEG", 12, top, picture.width * perPixel, picture.height * perPixel, `${series.id}-detail-${n}`, "FAST");
+      top += picture.height * perPixel + 1.5;
+    }
+    // Scale bar: 500 mm of the building.
+    const step = 100 / pageScale;
+    pdf.setLineWidth(0.2);
+    for (let k = 0; k < 5; k++) { pdf.setFillColor(k % 2 ? 255 : 17); pdf.rect(12 + k * step, 288, step, 1.6, "FD"); }
+    pdf.setFontSize(6.5); pdf.text("0", 12, 293); pdf.text("500 mm", 12 + 5 * step, 293, { align: "center" });
+    pdf.setFontSize(8); pdf.text(`Detailschnitt Maßstab 1:${pageScale} (A3, Druck in 100 %). Nummern siehe Bauteilliste.`, 12 + 5 * step + 10, 291);
+
+    const x = 165, right = 408;
+    let y = 27;
+    const heading = (text) => { pdf.setFont("helvetica", "bold"); pdf.setFontSize(10.5); pdf.setTextColor(0); pdf.text(text, x, y); pdf.setDrawColor(0); pdf.setLineWidth(0.35); pdf.line(x, y + 1.6, right, y + 1.6); y += 6.2; };
+    const row = (cells, columns, size, bold) => {
+      pdf.setFontSize(size);
+      const parts = cells.map((c, i) => { pdf.setFont("helvetica", bold || (i === 1 && cells.length === 3) ? "bold" : "normal"); return pdf.splitTextToSize(String(c), (columns[i + 1] ?? right) - columns[i] - 2); });
+      parts.forEach((lines, i) => { pdf.setFont("helvetica", bold || (i === 1 && cells.length === 3) ? "bold" : "normal"); lines.forEach((text, n) => pdf.text(text, columns[i], y + n * 3.5)); });
+      y += 4.2 + (Math.max(...parts.map((p) => p.length)) - 1) * 3.5;
+      pdf.setDrawColor(205); pdf.setLineWidth(0.1); pdf.line(x, y - 3.05, right, y - 3.05);
+    };
+    for (const section of series.sections) {
+      heading(section.heading);
+      for (const entry of section.rows) row([entry.label, entry.value], [x, x + 50], 8.2);
+      y += 3.2;
+    }
+    heading("Bauteilliste");
+    const columns = [x, x + 10, x + 67];
+    row(["Pos.", "Bauteil / Komponente", "Technische Spezifikation"], columns, 7.8, true);
+    for (const part of series.parts) row([part.pos, part.name, part.spec], columns, 7.5);
+    y += 2; pdf.setFont("helvetica", "normal"); pdf.setFontSize(7); pdf.text(pdf.splitTextToSize(series.note, right - x), x, y);
+    pdf.setDrawColor(0);
+  }
+
+  /** Cover page with key figures, contents and contact. */
+  async function drawCover(pdf, built, contents) {
+    pdf.setPage(1);
+    const logo = await logoBitmap(badge.svg, badge.ratio), used = usedSeries(), areas = currentTotalAreas(), { doors, windows } = openingPositions();
+    const left = 20, edge = 195, today = new Date().toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
+    const text = (value, x, y, size = 10, bold = false, grey = 0, options) => { pdf.setFont("helvetica", bold ? "bold" : "normal"); pdf.setFontSize(size); pdf.setTextColor(grey); pdf.text(value, x, y, options); };
+    const rule = (y, from = left, to = edge, weight = 0.1, grey = 190) => { pdf.setDrawColor(grey); pdf.setLineWidth(weight); pdf.line(from, y, to, y); };
+    pdf.addImage(logo.data, "PNG", left, 18, 95, 95 * logo.ratio, "icon-logo", "FAST");
+    text("Containerbau · Modulbau · Stahlbau & Infrastruktur", left, 47, 10, false, 80);
+    rule(55, left, edge, 0.9, 0);
+    text("Projektmappe", left, 74, 36, true);
+    text("Containeranlage – Entwurf mit Grundriss, Stücklisten und technischen Daten", left, 84, 13);
+    const name = String(form ? new FormData(form).get("name") || "" : "").trim();
+    text(`${name ? `Erstellt für: ${name} · ` : ""}Stand ${today}`, left, 93, 10, false, 80);
+
+    const boxes = items.map(containerBounds);
+    const span = (a, b) => (boxes.length ? Math.max(...boxes.map((q) => q[b])) - Math.min(...boxes.map((q) => q[a])) : 0);
+    const per = storeys > 1 ? " je Geschoss" : "", count = (list) => list.reduce((n, g) => n + g.members.length, 0) * storeys;
+    const facts = [
+      ["Container", `${items.length * storeys} Stück${storeys > 1 ? ` (${items.length} je Geschoss)` : ""}`],
+      ["Baureihen", used.map((u) => `${u.count} × ${u.name}${per}`).join(", ") || "–"],
+      ["Geschosse", String(storeys)],
+      ["Grundmaß der Anlage", `${mm(span("minX", "maxX"))} × ${mm(span("minY", "maxY"))} mm`],
+      ["Bruttofläche gesamt", `${de(areas.gross * storeys)} m²`],
+      ["Nutzfläche innen gesamt", `ca. ${de(areas.net * storeys)} m²`],
+      ["Türen / Fenster gesamt", `${count(doors)} / ${count(windows)}`],
+    ];
+    let y = 110;
+    rule(y - 5.5, left, edge, 0.35, 0);
+    for (const [label, value] of facts) {
+      const lines = pdf.setFontSize(10).splitTextToSize(value, edge - left - 55);
+      text(label, left, y, 10, false, 80); text(lines, left + 55, y, 10, true);
+      y += 7 + (lines.length - 1) * 4.5; rule(y - 4.8);
+    }
+    y += 9; text("Inhalt", left, y, 13, true); y += 3.5; rule(y, left, edge, 0.35, 0); y += 6;
+    for (const entry of contents) { text(entry.title, left, y, 10); text(`Seite ${entry.page}`, edge, y, 10, false, 0, { align: "right" }); rule(y + 2.2); y += 7; }
+    const missing = used.filter((u) => !u.drawing).map((u) => u.name);
+    if (missing.length) text(`Technische Daten ${missing.join(", ")}: auf Anfrage.`, left, y, 8.5, false, 80);
+
+    const shown = used.slice(0, 3), slot = Math.min(104, 216 / Math.max(1, shown.length));
+    let top = 18 + (216 - slot * shown.length) / 2;
+    for (const series of shown) {
+      const picture = await loadPicture(series.cover, 1600), ratio = picture.height / picture.width;
+      const w = Math.min(190, (slot - 8) / ratio), h = w * ratio;
+      pdf.addImage(picture.data, "JPEG", 210 + (190 - w) / 2, top, w, h, `${series.id}-cover`, "FAST");
+      text(`${series.name} – Beispielansicht (3D)`, 305, top + h + 4.5, 8, false, 90, { align: "center" });
+      top += slot;
+    }
+
+    const contact = folder.contact;
+    rule(246, left, 400, 0.9, 0);
+    [[contact.address, left], [contact.phone, 105], [contact.web, 190]].forEach(([lines, x]) => lines.forEach((line, n) => text(line, x, 254 + n * 5, 9, n === 0 && x === left)));
+    text(pdf.setFontSize(7).splitTextToSize(contact.ownership, 380), left, 276, 7, false, 90);
+    text("Unverbindlicher Entwurf. Maße und Kennwerte werden im Angebot verbindlich bestätigt.", left, 286, 7, false, 90);
+    pdf.setTextColor(0); pdf.setDrawColor(0);
+  }
+
+  async function exportProjectFolder() {
+    const built = buildExportSvg(), plan = await readBlob(await svgToPngBlob(built));
+    const { jsPDF } = await loadJsPdf();
+    const pdf = new jsPDF({ orientation: "landscape", unit: "mm", format: "a3", compress: true }); // cover, filled in last
+    pdf.addPage("a3", built.sheet.orientation);
+    drawPlanSheet(pdf, built, plan);
+    const contents = [{ title: `Grundriss mit Maßen (Maßstab 1:${built.scale})`, page: 2 }, { title: "Containerliste, Türliste und Fensterliste", page: pdf.getNumberOfPages() + 1 }];
+    addSchedules(pdf);
+    for (const series of usedSeries().filter((u) => u.drawing)) {
+      await drawTechPage(pdf, series);
+      contents.push({ title: `Technische Beschreibung ${series.name} (Detailschnitt 1:${folder.detail.pageScale})`, page: pdf.getNumberOfPages() });
+    }
+    await drawCover(pdf, built, contents);
+    await brandPages(pdf);
+    pdf.save("ICON-Projektmappe.pdf");
+  }
+
   function buildExportSvg(){
     const clone=svg.cloneNode(true);
     const ov=clone.querySelector("#planner-overlay"); if(ov)[...ov.children].forEach(n=>n.remove());
@@ -2140,6 +2326,7 @@ const status = {
       write(p.x,p.y,group.no,(group.no.length>2?2.4:2.8)*u,"#111111","700");
     }
     clone.setAttribute("font-family", "Helvetica, Arial, sans-serif");
+    clone.appendChild(planWatermark(box));
 
     return {clone,...layout};
   }
@@ -2153,7 +2340,7 @@ const status = {
     const shrink = fits ? 1 : Math.min(built.sheet.width / (built.box.w / built.u), built.sheet.height / (built.box.h / built.u));
     const w = (built.box.w / built.u) * shrink, h = (built.box.h / built.u) * shrink;
     pdf.addImage(image, "PNG", (pw - w) / 2, 31 + (built.sheet.height - h) / 2, w, h, undefined, "FAST");
-    pdf.setFont("helvetica", "bold"); pdf.setFontSize(15); pdf.text("Grundriss / Floor plan", 10, 12);
+    pdf.setFont("helvetica", "bold"); pdf.setFontSize(15); pdf.setTextColor(0); pdf.text("Grundriss / Floor plan", 10 + LOGO_MM + 5, 11.5);
     pdf.setFontSize(10); pdf.text(fits ? `Maßstab 1:${built.scale} (A3)` : "ohne Maßstab", pw - 10, 12, { align: "right" });
     pdf.setFont("helvetica", "normal"); pdf.setFontSize(9);
     pdf.text(`Nutzfläche innen ca. ${de(areas.net)} m² · Bruttofläche ${de(areas.gross)} m² (je Geschoss) · ${storeys} Geschoss${storeys === 1 ? "" : "e"} · ${items.length} Container`, 10, 18);
@@ -2171,7 +2358,12 @@ const status = {
     pdf.text(`Maßketten: Container-Außenmaße; Gesamtmaße inkl. 15 mm Montagefugen. Paneele: Außenwand ${projectOuterWallMm} mm · Trennwand ${projectInnerWallMm} mm.${fits ? " Maßstab gilt beim Druck in 100 %." : ""}`, 10, ph - 5);
   }
   function loadJsPdf(){return new Promise((resolve,reject)=>{if(window.jspdf){resolve(window.jspdf);return;}const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js";s.onload=()=>resolve(window.jspdf);s.onerror=reject;document.head.appendChild(s);});}
-  exportBtn?.addEventListener("click",async()=>{try{const built=buildExportSvg();const blob=await svgToPngBlob(built);const dataUrl=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(blob);});const {jsPDF}=await loadJsPdf();const pdf=new jsPDF({orientation:built.sheet.orientation,unit:"mm",format:"a3",compress:true});drawPlanSheet(pdf,built,dataUrl);addSchedules(pdf);pdf.save("grundriss-mit-massen.pdf");}catch(err){console.error(err);alert(`PDF-Export fehlgeschlagen: ${err?.message || err}. Bitte Seite neu laden und erneut versuchen.`);}});
+  exportBtn?.addEventListener("click", async () => {
+    exportBtn.disabled = true;
+    try { await exportProjectFolder(); }
+    catch (err) { console.error(err); alert(`PDF-Export fehlgeschlagen: ${err?.message || err}. Bitte Seite neu laden und erneut versuchen.`); }
+    finally { exportBtn.disabled = false; }
+  });
 
   function summaryText(){if(items.length===0&&elements.length===0)return"";const counts=new Map();for(const item of items){const key=`${item.label} ${item.size}`;counts.set(key,(counts.get(key)||0)+1);}const lines=[...counts.entries()].map(([k,c])=>{const i=items.find(x=>`${x.label} ${x.size}`===k);const t=typeByCode(i.productId,i.size);return `${c}× ICON ${i.label} – ${t?.name??""} (${i.size}, ${i.width} × ${i.length} m)`;});const walls=elements.filter(e=>e.type==="wall").length,doors=elements.filter(e=>e.type==="door").length,windows=elements.filter(e=>e.type==="window").length,stairs=elements.filter(e=>e.type==="stair").length;const a=totalAreas();const groups=[...new Set(items.map(i=>i.groupId).filter(Boolean))].map(g=>`${groupRoomName(g)}: ${groupNetArea(g).toFixed(2)} m² netto`);return `Geschosse: ${storeys}\nPaneele gesamte Anlage: Außenwand ${projectOuterWallMm} mm | Trennwand je Container ${projectInnerWallMm} mm\nContainer im Entwurf:\n`+lines.join("\n")+(groups.length?`\nGruppenräume:\n${groups.join("\n")}`:"")+`\nFlächen: ${a.gross.toFixed(2)} m² brutto / ca. ${a.net.toFixed(2)} m² netto innen\nBauteile: ${walls} Trennwände, ${doors} Türen, ${windows} Fenster, ${stairs} Außentreppen`+(items.some(i=>i.parts)?`\nHinweis: Der Grundriss wurde bei ${items.filter(i=>i.parts).length} Container(n) angepasst (siehe Skizze).`:"");}
   form?.addEventListener("submit",async event=>{event.preventDefault();if(!statusEl)return;if(items.length===0){statusEl.classList.remove("hidden","text-steel");statusEl.classList.add("text-signal");statusEl.textContent=emptyMsg;return;}if(form.action.includes("YOUR_FORM_ID")){const d=new FormData(form);const body=`Name: ${d.get("name")}\nE-Mail: ${d.get("email")}\n\n${d.get("message")||""}\n\n${summaryText()}`.slice(0,1600);window.location.href=`mailto:info@icon.gmbh?subject=${encodeURIComponent(String(d.get("_subject")))}&body=${encodeURIComponent(body)}`;statusEl.classList.remove("hidden","text-signal");statusEl.textContent="Ihr E-Mail-Programm wird geöffnet. Bitte speichern Sie die Skizze mit „PDF mit Maßen“, hängen Sie sie an und senden Sie die E-Mail ab. Öffnet sich nichts, schreiben Sie an info@icon.gmbh.";return;}statusEl.classList.remove("hidden","text-signal");statusEl.classList.add("text-steel");statusEl.textContent=sending;try{const blob=await svgToPngBlob(buildExportSvg());const formData=new FormData(form);formData.append("grundriss-zusammenfassung",summaryText());formData.append("grundriss-skizze",new File([blob],"grundriss-entwurf.png",{type:"image/png"}));const response=await fetch(form.action,{method:"POST",body:formData,headers:{Accept:"application/json"}});if(response.ok){statusEl.textContent=success;form.reset();}else{statusEl.classList.add("text-signal");statusEl.textContent=error;}}catch{statusEl.classList.add("text-signal");statusEl.textContent=error;}});

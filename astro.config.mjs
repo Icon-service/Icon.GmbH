@@ -13,6 +13,10 @@ export default defineConfig({
       prefixDefaultLocale: false
     }
   },
+  // Standard image optimisation plus the ICON watermark.
+  image: {
+    service: { entrypoint: './src/image-service.mjs' }
+  },
   vite: {
     plugins: [tailwindcss()]
   }

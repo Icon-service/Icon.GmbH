@@ -12,6 +12,9 @@ type Props = {
   reverse?: boolean;
   titleClass?: string;
   priority?: boolean;
+  /** larger variants for photos with fine detail */
+  imageWidths?: number[];
+  imageQuality?: number;
   backHref?: string;
   backLabel?: string;
 };
@@ -26,6 +29,8 @@ const {
   reverse = false,
   titleClass = "text-4xl sm:text-5xl",
   priority = false,
+  imageWidths = [480, 768, 1024],
+  imageQuality,
   backHref,
   backLabel,
 } = Astro.props as Props;
@@ -60,7 +65,8 @@ const {
         src={image}
         alt={imageAlt ?? title}
         class="aspect-4/3 w-full rounded-xl object-cover shadow-xl shadow-ink/10 ring-1 ring-ink/5"
-        widths={[480, 768, 1024]}
+        widths={imageWidths}
+        quality={imageQuality}
         sizes="(min-width: 1024px) 45vw, 100vw"
         loading={priority ? "eager" : "lazy"}
         fetchpriority={priority ? "high" : "auto"}
